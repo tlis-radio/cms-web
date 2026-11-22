@@ -202,6 +202,11 @@ input[type="range"]:hover::-moz-range-track {
     margin-bottom: .75rem;
 }
 
+.tlis-markdown hr {
+    margin: .75rem 0;
+    border-color: #555;
+}
+
 .tlis-markdown a {
     @apply text-[#D43C4A] underline;
 }

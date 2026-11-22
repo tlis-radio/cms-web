@@ -248,6 +248,7 @@ export default function Shows({
                         <Markdown components={{
                             ol: ({ children, start }) => <p>{start}.{children}</p>,
                             li: ({ children }) => <span>{children} </span>,
+                            hr: () => <hr className="border-[#555]" />,
                         }}>
                             {show.Description}
                         </Markdown>
