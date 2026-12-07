@@ -6,7 +6,8 @@
 // Other centred, sustained, harmonic sounds (a lead guitar or synth) still get through.
 
 const FFT = 2048;
-const KEEP = 3; // frames a sound has to last to count (about 50 ms)
+const KEEP = 0.09; // seconds a sound has to last to count: longer than a drum hit, shorter than a sung syllable
+const SLOTS = 32; // frames remembered, enough for KEEP at 240 fps
 const LOW = 250; // Hz, above the kick and bass
 const SPLIT = 1500; // Hz, between the lower and upper formants
 const HIGH = 3400;
@@ -23,7 +24,8 @@ export class Vocals {
 	private sides: AnalyserNode;
 	private centreDb = new Float32Array(FFT / 2);
 	private sidesDb = new Float32Array(FFT / 2);
-	private history = Array.from({length: KEEP}, () => new Float32Array(FFT / 2));
+	private history = Array.from({length: SLOTS}, () => new Float32Array(FFT / 2));
+	private ages = new Float64Array(SLOTS).fill(Infinity); // seconds since each remembered frame
 	private frame = 0;
 	private floor = -90;
 	private peak = -60;
@@ -75,7 +77,11 @@ export class Vocals {
 		const to = Math.min(FFT / 2, Math.round(HIGH / binHz));
 
 		// what's in the centre this frame
-		const now = this.history[this.frame++ % KEEP];
+		// counted in time, not frames, so a fast screen doesn't let drum hits through
+		for (let s = 0; s < SLOTS; s++) this.ages[s] += dt;
+		const slot = this.frame++ % SLOTS;
+		this.ages[slot] = 0;
+		const now = this.history[slot];
 		for (let i = from; i < to; i++) now[i] = Math.max(0, magnitude(this.centreDb[i]) - SIDE_CUT * magnitude(this.sidesDb[i]));
 
 		// what has stayed there for the last few frames
@@ -84,7 +90,7 @@ export class Vocals {
 		let logs = 0;
 		for (let i = from; i < to; i++) {
 			let held = now[i];
-			for (const past of this.history) held = Math.min(held, past[i]);
+			for (let s = 0; s < SLOTS; s++) if (this.ages[s] <= KEEP) held = Math.min(held, this.history[s][i]);
 			const power = held * held;
 			logs += Math.log(power + 1e-14);
 			if (i < split) lo += power;
