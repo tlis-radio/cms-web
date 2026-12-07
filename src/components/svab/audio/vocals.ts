@@ -27,6 +27,7 @@ export class Vocals {
 	private frame = 0;
 	private floor = -90;
 	private peak = -60;
+	private slow = -60; // the voice's level over the last few syllables
 
 	constructor(ctx: AudioContext, source: AudioNode) {
 		// forced to stereo first: mono sources are spread to both channels, so they count as fully centred
@@ -96,13 +97,18 @@ export class Vocals {
 		const flatness = Math.exp(logs / n) / (total / n + 1e-14);
 		const tonal = clamp((0.4 - flatness) / 0.25);
 
-		// level between its own recent floor and peak. The floor catches up within a second or two, so backing
-		// instruments in the centre become the floor and the mouth follows syllables rather than staying open.
+		// Radio is compressed hard, so a voice sits at almost the same level the whole time: measuring it against a
+		// floor that catches up (the old way) left the mouth shut after a second. Instead the mouth opens by how much
+		// voice there is above the slow floor (backing instruments end up there), and each syllable is a bump above
+		// the voice's own level over the last ~0.3 s, which pushes it wider on the beat of the words.
 		const db = 10 * Math.log10(total + 1e-12);
-		this.floor += (db - this.floor) * Math.min(1, dt * (db < this.floor ? 8 : 0.7));
+		this.floor += (db - this.floor) * Math.min(1, dt * (db < this.floor ? 8 : 0.03));
 		this.peak += (db - this.peak) * Math.min(1, dt * (db > this.peak ? 12 : 0.35));
+		this.slow += (db - this.slow) * Math.min(1, dt * 3.5);
 		const range = Math.max(9, this.peak - this.floor);
-		const open = loud ? tonal * clamp((db - this.floor - 0.4 * range) / (0.5 * range)) : 0;
+		const present = clamp((db - this.floor - 0.15 * range) / (0.35 * range));
+		const syllable = clamp(0.45 + (db - this.slow) / 6);
+		const open = loud ? tonal * present * syllable : 0;
 		this.voice += (open - this.voice) * (1 - Math.exp(-dt * (open > this.voice ? 32 : 14)));
 		const ratio = hi / (lo + 1e-12);
 		this.bright += (clamp(0.75 + 0.25 * Math.log10(ratio + 1e-6)) - this.bright) * (1 - Math.exp(-dt * 12));

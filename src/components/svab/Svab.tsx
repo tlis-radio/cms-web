@@ -2,7 +2,7 @@
 
 // Easter egg: while the live stream plays, every now and then the TLIS cockroach climbs onto the screen and dances
 // to whatever is on air right now, then leaves again. `?svab` in the URL brings him straight away and keeps him there.
-// Clicking him sends him away until the page is reloaded, so he never stands in the way of reading.
+// Clicking him sends him away so he never stands in the way of reading; pausing and playing the stream brings him back.
 
 import React, {useEffect, useReducer, useRef, useState} from "react";
 import {usePlayer} from "@/context/PlayerContext";
@@ -17,7 +17,8 @@ const STAY = [35_000, 60_000]; // how long one visit lasts (ms)
 const COOLDOWN = 120_000; // quiet time after he leaves
 const SLIDE = 700; // ms to walk in or out
 
-let shooed = false; // clicked away; lives until the page is reloaded, client-side navigation keeps it
+let shooed = false; // clicked away; pausing the stream clears it
+let comeBack = false; // paused after a shoo, so he returns on the next play
 
 const VIEWBOX = `-150 -110 1098 ${GROUND_Y + 110 + 40}`;
 
@@ -27,6 +28,7 @@ export default function Svab() {
   const [forced, setForced] = useState(false);
   const [here, setHere] = useState(false); // mounted
   const [shown, setShown] = useState(false); // slid in
+  const wasLive = useRef(false);
 
   useEffect(() => {
     setForced(new URLSearchParams(window.location.search).has("svab"));
@@ -34,7 +36,17 @@ export default function Svab() {
 
   // decide when he comes and goes
   useEffect(() => {
-    if (!live || !canTap() || shooed) {
+    const paused = wasLive.current && !live;
+    wasLive.current = live;
+    if (!live) {
+      if (paused && shooed) {
+        shooed = false;
+        comeBack = true;
+      }
+      setShown(false);
+      return;
+    }
+    if (!canTap() || shooed) {
       setShown(false);
       return;
     }
@@ -46,7 +58,10 @@ export default function Svab() {
       requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)));
       leaveAt = forced ? Infinity : Date.now() + STAY[0] + Math.random() * (STAY[1] - STAY[0]);
     };
-    if (forced) come();
+    if (forced || comeBack) {
+      comeBack = false;
+      come();
+    }
     const timer = window.setInterval(() => {
       const now = Date.now();
       if (leaveAt && now >= leaveAt) {
