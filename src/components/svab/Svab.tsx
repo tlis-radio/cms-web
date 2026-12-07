@@ -2,6 +2,7 @@
 
 // Easter egg: while the live stream plays, every now and then the TLIS cockroach climbs onto the screen and dances
 // to whatever is on air right now, then leaves again. `?svab` in the URL brings him straight away and keeps him there.
+// Clicking him sends him away until the page is reloaded, so he never stands in the way of reading.
 
 import React, {useEffect, useReducer, useRef, useState} from "react";
 import {usePlayer} from "@/context/PlayerContext";
@@ -15,6 +16,8 @@ const CHANCE = 0.12; // per roll, so roughly once every four minutes
 const STAY = [35_000, 60_000]; // how long one visit lasts (ms)
 const COOLDOWN = 120_000; // quiet time after he leaves
 const SLIDE = 700; // ms to walk in or out
+
+let shooed = false; // clicked away; lives until the page is reloaded, client-side navigation keeps it
 
 const VIEWBOX = `-150 -110 1098 ${GROUND_Y + 110 + 40}`;
 
@@ -31,7 +34,7 @@ export default function Svab() {
 
   // decide when he comes and goes
   useEffect(() => {
-    if (!live || !canTap()) {
+    if (!live || !canTap() || shooed) {
       setShown(false);
       return;
     }
@@ -50,23 +53,24 @@ export default function Svab() {
         leaveAt = 0;
         restUntil = now + COOLDOWN;
         setShown(false);
-      } else if (!leaveAt && now >= restUntil && (forced || Math.random() < CHANCE)) come();
+      } else if (!leaveAt && !shooed && now >= restUntil && (forced || Math.random() < CHANCE)) come();
     }, forced ? 1000 : ROLL_EVERY);
     return () => window.clearInterval(timer);
   }, [live, forced, audioRef]);
 
-  // unmount once he has walked off
-  useEffect(() => {
-    if (shown || !here) return;
-    const t = window.setTimeout(() => setHere(false), SLIDE);
-    return () => window.clearTimeout(t);
-  }, [shown, here]);
+  const shoo = () => {
+    shooed = true;
+    setShown(false);
+  };
 
   if (!here) return null;
   return (
     <div
       aria-hidden
-      className="fixed z-30 pointer-events-none select-none right-[2vw] bottom-[84px] sm:bottom-[92px] w-[clamp(110px,22vw,280px)] aspect-[1098/1062]"
+      onClick={shoo}
+      // gone for good once he has walked off
+      onTransitionEnd={() => !shown && setHere(false)}
+      className="fixed z-30 pointer-events-none cursor-pointer select-none left-[2vw] bottom-[62px] sm:bottom-[68px] w-[clamp(110px,22vw,280px)] aspect-[1098/1062]"
       style={{
         transform: shown ? "translateY(0)" : "translateY(calc(100% + 100px))",
         transition: `transform ${SLIDE}ms cubic-bezier(.2,.9,.3,1.15)`,
@@ -101,7 +105,10 @@ const Dancing: React.FC<{audio: HTMLAudioElement | null}> = ({audio}) => {
 
   return (
     <svg className="w-full h-full overflow-visible" viewBox={VIEWBOX} preserveAspectRatio="xMidYMax meet">
-      <Character pose={pose.current} />
+      {/* only his own shape takes clicks; the empty box around him lets them through to the page */}
+      <g style={{pointerEvents: "visiblePainted"}}>
+        <Character pose={pose.current} />
+      </g>
     </svg>
   );
 };
