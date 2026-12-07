@@ -132,7 +132,7 @@ export const Character: React.FC<{pose: Pose}> = ({pose}) => {
 					</g>
 					<Part ps={[headOutline, face]} />
 					{/* Mouth scales from its top edge, so it closes upwards into the smile line */}
-					<g transform={scaleAround(MOUTH_TOP.x, MOUTH_TOP.y, pose.mouthW, Math.max(0.08, pose.mouth))}>
+					<g transform={scaleAround(MOUTH_TOP.x, MOUTH_TOP.y, Math.min(1, pose.mouthW), Math.min(1, Math.max(0.08, pose.mouth)))}>
 						<Paths ps={[mouth, mouthInside]} />
 					</g>
 					<g transform={scaleAround(EYE_L.x, EYE_L.y, 1, eyeOpen)}>

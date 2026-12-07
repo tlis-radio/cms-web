@@ -81,9 +81,9 @@ export class Dancer {
 
 		// mouth: follows the voice while there's sound, otherwise the resting smile
 		this.talk += ((audio.active && settings.lipSync ? 1 : 0) - this.talk) * (1 - Math.exp(-dt * 5));
-		// 1 is the drawn smile; a sung syllable opens it a little past that, never more, so it can't stretch down the body
-		out.mouth = 1 + (0.12 + 1.15 * audio.voice - 1) * this.talk;
-		out.mouthW = 1 + (0.86 + 0.26 * audio.bright - 1) * this.talk;
+		// the drawn smile is the most open the mouth ever gets: singing opens it up to that, gaps close it to a line
+		out.mouth = 1 + (0.12 + 0.88 * audio.voice - 1) * this.talk;
+		out.mouthW = 1 + (0.88 + 0.12 * audio.bright - 1) * this.talk;
 
 		// blink now and then
 		if (this.blinkT < 0 && t > this.nextBlink) this.blinkT = 0;
