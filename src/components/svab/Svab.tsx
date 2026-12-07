@@ -8,7 +8,7 @@ import React, {useEffect, useReducer, useRef, useState} from "react";
 import {usePlayer} from "@/context/PlayerContext";
 import {canTap, tapPlayer} from "./audio/tap";
 import {SILENT} from "./audio/analyzer";
-import {Character, GROUND_Y} from "./character/Character";
+import {Character, GROUND_Y, type Pose} from "./character/Character";
 import {Dancer, DEFAULT_DANCE} from "./dance";
 
 const ROLL_EVERY = 30_000; // ms between dice rolls while the stream plays
@@ -99,8 +99,10 @@ export default function Svab() {
 /** Reads the audio and redraws him once per frame; the moves come from ./dance, the analysis from ./audio. */
 const Dancing: React.FC<{audio: HTMLAudioElement | null}> = ({audio}) => {
   const [, tick] = useReducer((x: number) => x + 1, 0);
-  const dancer = useRef(new Dancer());
-  const pose = useRef(dancer.current.update(SILENT, 0, DEFAULT_DANCE));
+  // created once: an update() inside useRef(...) would run on every render and reset the mouth to silence
+  const [dancer] = useState(() => new Dancer());
+  const pose = useRef<Pose | null>(null);
+  const current = (pose.current ??= dancer.update(SILENT, 0, DEFAULT_DANCE));
 
   useEffect(() => {
     const analyzer = tapPlayer(audio);
@@ -110,7 +112,7 @@ const Dancing: React.FC<{audio: HTMLAudioElement | null}> = ({audio}) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const state = analyzer ? analyzer.update(dt) : SILENT;
-      pose.current = dancer.current.update(state, dt, DEFAULT_DANCE);
+      pose.current = dancer.update(state, dt, DEFAULT_DANCE);
       tick();
       raf = requestAnimationFrame(loop);
     };
@@ -122,7 +124,7 @@ const Dancing: React.FC<{audio: HTMLAudioElement | null}> = ({audio}) => {
     <svg className="w-full h-full overflow-visible" viewBox={VIEWBOX} preserveAspectRatio="xMidYMax meet">
       {/* only his own shape takes clicks; the empty box around him lets them through to the page */}
       <g style={{pointerEvents: "visiblePainted"}}>
-        <Character pose={pose.current} />
+        <Character pose={current} />
       </g>
     </svg>
   );
