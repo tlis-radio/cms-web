@@ -6,12 +6,12 @@
 // Other centred, sustained, harmonic sounds (a lead guitar or synth) still get through.
 
 const FFT = 2048;
-const KEEP = 0.09; // seconds a sound has to last to count: longer than a drum hit, shorter than a sung syllable
-const SLOTS = 32; // frames remembered, enough for KEEP at 240 fps
-const LOW = 250; // Hz, above the kick and bass
+const KEEP = 0.15; // seconds a sound has to last to count: longer than a drum hit and its ring, shorter than a sung syllable
+const SLOTS = 48; // frames remembered, enough for KEEP at 300 fps
+const LOW = 400; // Hz, above the kick and the bass line's lower harmonics
 const SPLIT = 1500; // Hz, between the lower and upper formants
 const HIGH = 3400;
-const SIDE_CUT = 1.5; // how hard stereo-wide sound is removed
+const SIDE_CUT = 2.5; // how hard stereo-wide sound is removed
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const magnitude = (db: number) => (Number.isFinite(db) ? Math.pow(10, db / 20) : 0);
@@ -100,7 +100,7 @@ export class Vocals {
 		const total = lo + hi;
 		// flat spectrum = noise, peaky spectrum = a pitched voice
 		const flatness = Math.exp(logs / n) / (total / n + 1e-14);
-		const tonal = clamp((0.4 - flatness) / 0.25);
+		const tonal = clamp((0.25 - flatness) / 0.15);
 
 		// level between its own recent floor and peak. The floor catches up within a second or two, so backing
 		// instruments in the centre become the floor and the mouth follows syllables rather than staying open.

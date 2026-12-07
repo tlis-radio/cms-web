@@ -83,7 +83,7 @@ export class Dancer {
 		this.talk += ((audio.active && settings.lipSync ? 1 : 0) - this.talk) * (1 - Math.exp(-dt * 5));
 		// the drawn smile is the most open the mouth ever gets: singing opens it up to that, gaps close it to a line
 		out.mouth = 1 + (0.12 + 0.88 * audio.voice - 1) * this.talk;
-		out.mouthW = 1 + (0.88 + 0.12 * audio.bright - 1) * this.talk;
+		out.mouthW = 1; // a width that followed the cymbals looked like the mouth reacting to the beat
 
 		// blink now and then
 		if (this.blinkT < 0 && t > this.nextBlink) this.blinkT = 0;
