@@ -104,6 +104,7 @@ export class Vocals {
 		const db = 10 * Math.log10(total + 1e-12);
 		this.floor += (db - this.floor) * Math.min(1, dt * (db < this.floor ? 8 : 0.03));
 		this.peak += (db - this.peak) * Math.min(1, dt * (db > this.peak ? 12 : 0.35));
+		this.floor = Math.max(this.floor, this.peak - 24); // silence before the song mustn't leave it far below
 		this.slow += (db - this.slow) * Math.min(1, dt * 3.5);
 		const range = Math.max(9, this.peak - this.floor);
 		const present = clamp((db - this.floor - 0.15 * range) / (0.35 * range));
