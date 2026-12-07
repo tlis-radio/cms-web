@@ -12,10 +12,11 @@ export type AudioState = {
 	high: number; // 0..1 the same for the top (hats, cymbals)
 	rate: number; // bass hits per second, i.e. how fast the music is moving
 	voice: number; // 0..1 mouth openness
+	singing: number; // 0..1, someone is singing or talking right now (a steady pitch, never a drum)
 	bright: number; // 0..1, how much of the voice sits in the upper formants (wide vs round mouth)
 };
 
-export const SILENT: AudioState = {active: false, energy: 0, drive: 0, bass: 0, mid: 0, high: 0, rate: 2, voice: 0, bright: 0.5};
+export const SILENT: AudioState = {active: false, energy: 0, drive: 0, bass: 0, mid: 0, high: 0, rate: 2, voice: 0, singing: 0, bright: 0.5};
 
 const FFT = 1024;
 const GATE = 0.004; // rms below this counts as silence
@@ -172,6 +173,7 @@ export class Analyzer {
 			high: this.high.value,
 			rate: 1 / this.bass.gap,
 			voice: this.vocals.voice ?? 0,
+			singing: this.vocals.gate,
 			bright: this.vocals.bright ?? 0.5,
 		};
 	}

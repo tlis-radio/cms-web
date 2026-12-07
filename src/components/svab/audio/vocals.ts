@@ -12,6 +12,8 @@ const LOW = 400; // Hz, above the kick and the bass line's lower harmonics
 const SPLIT = 1500; // Hz, between the lower and upper formants
 const HIGH = 3400;
 const SIDE_CUT = 2.5; // how hard stereo-wide sound is removed
+const CLARITY = 0.6; // how periodic the centre has to be to count as one pitch (0..1)
+const SUSTAIN = 0.12; // seconds a pitch has to hold before the mouth opens
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const magnitude = (db: number) => (Number.isFinite(db) ? Math.pow(10, db / 20) : 0);
@@ -27,6 +29,12 @@ export class Vocals {
 	private history = Array.from({length: SLOTS}, () => new Float32Array(FFT / 2));
 	private ages = new Float64Array(SLOTS).fill(Infinity); // seconds since each remembered frame
 	private frame = 0;
+	private wave = new Float32Array(FFT);
+	private small = new Float32Array(FFT / 2);
+	private pitch = 0; // Hz of the last steady pitch, 0 when none
+	private steady = 0; // seconds the same pitch has held
+	gate = 0; // 0..1, eased: is someone singing or talking right now
+	clarity = 0;
 	private floor = -90;
 	private peak = -60;
 
@@ -108,9 +116,58 @@ export class Vocals {
 		this.floor += (db - this.floor) * Math.min(1, dt * (db < this.floor ? 8 : 0.7));
 		this.peak += (db - this.peak) * Math.min(1, dt * (db > this.peak ? 12 : 0.35));
 		const range = Math.max(9, this.peak - this.floor);
-		const open = loud ? tonal * clamp((db - this.floor - 0.4 * range) / (0.5 * range)) : 0;
+		this.voiced(dt);
+		const open = loud ? this.gate * tonal * clamp((db - this.floor - 0.4 * range) / (0.5 * range)) : 0;
 		this.voice += (open - this.voice) * (1 - Math.exp(-dt * (open > this.voice ? 32 : 14)));
 		const ratio = hi / (lo + 1e-12);
 		this.bright += (clamp(0.75 + 0.25 * Math.log10(ratio + 1e-6)) - this.bright) * (1 - Math.exp(-dt * 12));
+	}
+
+	// A voice holds one pitch for a whole syllable; a drum, even a tuned tom, doesn't: its pitch is unclear or gone
+	// in well under a tenth of a second. So the mouth only opens while a clear pitch in the voice's range has held
+	// steady for SUSTAIN. Pitch is found with a normalised autocorrelation (McLeod's NSDF) on the centre channel,
+	// pre-emphasised so the bass line doesn't dominate, at half the sample rate to keep it cheap.
+	private voiced(dt: number) {
+		this.centre.getFloatTimeDomainData(this.wave);
+		const x = this.small;
+		const n = x.length;
+		let prev = 0;
+		for (let i = 0; i < n; i++) {
+			const s = (this.wave[2 * i] + this.wave[2 * i + 1]) / 2;
+			x[i] = s - 0.95 * prev;
+			prev = s;
+		}
+		const rate = this.centre.context.sampleRate / 2;
+		const minLag = Math.floor(rate / 900);
+		const maxLag = Math.min(n >> 1, Math.ceil(rate / 85));
+		let best = 0;
+		let bestLag = 0;
+		let wentNegative = false;
+		for (let lag = minLag; lag <= maxLag; lag++) {
+			let ac = 0;
+			let m = 0;
+			for (let j = 0; j + lag < n; j++) {
+				ac += x[j] * x[j + lag];
+				m += x[j] * x[j] + x[j + lag] * x[j + lag];
+			}
+			const nsdf = m > 0 ? (2 * ac) / m : 0;
+			if (nsdf < 0) wentNegative = true;
+			if (wentNegative && nsdf > best) {
+				best = nsdf;
+				bestLag = lag;
+			}
+		}
+		this.clarity = best;
+		const hz = bestLag ? rate / bestLag : 0;
+		const same = this.pitch > 0 && hz > 0 && Math.abs(Math.log2(hz / this.pitch)) < 0.1; // within ~a semitone
+		if (best > CLARITY && hz > 0) {
+			this.steady = same ? this.steady + dt : 0;
+			this.pitch = hz;
+		} else {
+			this.steady = 0;
+			this.pitch = 0;
+		}
+		const on = this.steady >= SUSTAIN ? 1 : 0;
+		this.gate += (on - this.gate) * (1 - Math.exp(-dt * (on > this.gate ? 25 : 10)));
 	}
 }

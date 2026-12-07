@@ -15,7 +15,6 @@ export class Dancer {
 	private pose: Pose = {...REST};
 	private t = 0;
 	private amp = 0;
-	private talk = 0;
 	private sway = 0; // side-to-side phase; runs faster the more energy there is
 	private lift = 0; // slow energy, for how high the arms are carried
 	private antL = {a: 0, v: 0};
@@ -79,11 +78,11 @@ export class Dancer {
 		out.antennaL = this.spring(this.antL, idle, -1.2 * turn + 0.6 * drop, dt);
 		out.antennaR = this.spring(this.antR, -idle, -1.2 * turn - 0.6 * drop, dt);
 
-		// mouth: follows the voice while there's sound, otherwise the resting smile
-		this.talk += ((audio.active && settings.lipSync ? 1 : 0) - this.talk) * (1 - Math.exp(-dt * 5));
-		// the drawn smile is the most open the mouth ever gets: singing opens it up to that, gaps close it to a line
-		out.mouth = 1 + (0.12 + 0.88 * audio.voice - 1) * this.talk;
-		out.mouthW = 1; // a width that followed the cymbals looked like the mouth reacting to the beat
+		// mouth: the drawn smile always, except while someone sings: then it closes between syllables and opens back up
+		// to the smile on each one. Never wider or taller than the drawing.
+		const sing = settings.lipSync && audio.active ? audio.singing : 0;
+		out.mouth = 1 - 0.6 * sing * (1 - audio.voice);
+		out.mouthW = 1;
 
 		// blink now and then
 		if (this.blinkT < 0 && t > this.nextBlink) this.blinkT = 0;
