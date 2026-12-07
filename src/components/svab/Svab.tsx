@@ -1,7 +1,7 @@
 "use client";
 
 // Easter egg: while the live stream plays, every now and then the TLIS cockroach climbs onto the screen and dances
-// to whatever is on air right now, then leaves again. `?svab` in the URL brings him straight away and keeps him there.
+// to whatever is on air right now, then leaves again. 
 // Clicking him sends him away so he never stands in the way of reading; pausing and playing the stream brings him back.
 
 import React, {useEffect, useReducer, useRef, useState} from "react";
@@ -25,14 +25,9 @@ const VIEWBOX = `-150 -110 1098 ${GROUND_Y + 110 + 40}`;
 export default function Svab() {
   const {isPlaying, mode, audioRef} = usePlayer();
   const live = mode === "stream" && isPlaying;
-  const [forced, setForced] = useState(false);
   const [here, setHere] = useState(false); // mounted
   const [shown, setShown] = useState(false); // slid in
   const wasLive = useRef(false);
-
-  useEffect(() => {
-    setForced(new URLSearchParams(window.location.search).has("svab"));
-  }, []);
 
   // decide when he comes and goes
   useEffect(() => {
@@ -56,9 +51,9 @@ export default function Svab() {
       if (!tapPlayer(audioRef.current)) return;
       setHere(true);
       requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)));
-      leaveAt = forced ? Infinity : Date.now() + STAY[0] + Math.random() * (STAY[1] - STAY[0]);
+      leaveAt = Date.now() + STAY[0] + Math.random() * (STAY[1] - STAY[0]);
     };
-    if (forced || comeBack) {
+    if (comeBack) {
       comeBack = false;
       come();
     }
@@ -68,10 +63,10 @@ export default function Svab() {
         leaveAt = 0;
         restUntil = now + COOLDOWN;
         setShown(false);
-      } else if (!leaveAt && !shooed && now >= restUntil && (forced || Math.random() < CHANCE)) come();
-    }, forced ? 1000 : ROLL_EVERY);
+      } else if (!leaveAt && !shooed && now >= restUntil && Math.random() < CHANCE) come();
+    }, ROLL_EVERY);
     return () => window.clearInterval(timer);
-  }, [live, forced, audioRef]);
+  }, [live, audioRef]);
 
   const shoo = () => {
     shooed = true;
