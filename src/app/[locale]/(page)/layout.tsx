@@ -10,6 +10,7 @@ import { GalleryProvider } from "@/components/carousel/gallery/GalleryProvider";
 import SessionInit from "@/components/SessionInit";
 import CookieConsent from "@/components/CookieConsent";
 import TempStreamDisabled from '@/components/TempStreamDisabled';
+import Svab from '@/components/svab/Svab';
 
 // Konfigurácia fontu Inter
 // Definujeme presné váhy, aby sme zabránili prehnanej tučnosti (boldness)
@@ -51,6 +52,7 @@ export default async function LocaleLayout({
         </div>
         <Footer />
         <CookieConsent />
+        <Svab />
       </div>
     </NextIntlClientProvider>
   );

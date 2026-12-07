@@ -2,6 +2,9 @@
 import React, { createContext, useContext, useEffect, useState, useRef } from "react";
 
 import { UmamiTrack } from "@/components/Analytics";
+import { isTapped } from "@/components/svab/audio/tap";
+
+const STREAM_URL = "https://stream.tlis.sk/tlis.mp3";
 
 type PlayerMode = "stream" | "archive";
 
@@ -110,12 +113,19 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setSrc("https://stream.tlis.sk/tlis.mp3");
     }
 
+    // The live stream is loaded with CORS so the cockroach can listen to it (src/components/svab).
+    // Once he has, the element plays through Web Audio for good, so archive files need CORS too or they'd be silent.
+    const cors = src === STREAM_URL || isTapped() ? "anonymous" : null;
     if (audioRef.current) {
       audioRef.current.pause();
+      audioRef.current.crossOrigin = cors;
       audioRef.current.src = src;
       audioRef.current.load(); // Load the new source
     } else {
-      audioRef.current = new Audio(src);
+      const audio = new Audio();
+      audio.crossOrigin = cors;
+      audio.src = src;
+      audioRef.current = audio;
     }
   }, [mode, src]);
 
