@@ -1,4 +1,4 @@
-import { ShowDto } from "@/types/show";
+import { CastDto, ShowDto } from "@/types/show";
 import { Show } from "@/models/show";
 import { EpisodeDto, Tag } from '@/types/episode';
 import { Episode } from '@/models/episode';
@@ -383,6 +383,22 @@ var streamEndpoints = {
    }
 }
 
+// Authors live in the Article_Cast junction (Article.authors, M2M to Cast, ordered by sort)
+const ARTICLE_FIELDS = ['*', 'authors.sort', 'authors.Cast_id.*', 'categories.Article_Category_id.*', 'gallery.directus_files_id'];
+const AUTHORS_DEEP = { _sort: ['sort', 'id'], _limit: -1 };
+
+function toArticle(dto: ArticleDto): Article {
+   const { author: _oldAuthor, authors, ...rest } = dto;
+   return {
+      ...rest,
+      authors: (authors || []).map(rel => rel.Cast_id).filter((c): c is CastDto => !!c && typeof c === 'object'),
+   };
+}
+
+function authorFilter(castId: number) {
+   return { authors: { _some: { Cast_id: { id: { _eq: castId } } } } };
+}
+
 var articleEndpoints = {
    PAGE_SIZE: 10,
 
@@ -406,8 +422,9 @@ var articleEndpoints = {
       }
       const articles = await getDirectusInstance().request<Array<ArticleDto>>(readItems("Article", {
          sort: ['-published_at'],
-         fields: ['*', 'author.*', 'categories.Article_Category_id.*', 'gallery.directus_files_id'],
+         fields: ARTICLE_FIELDS,
          deep: {
+            authors: AUTHORS_DEEP,
             gallery: {
                _limit: -1,
             },
@@ -416,15 +433,15 @@ var articleEndpoints = {
          limit: articleEndpoints.PAGE_SIZE,
          page
       }));
-      return { articles: articles || [], totalCount: total_count };
+      return { articles: (articles || []).map(toArticle), totalCount: total_count };
    },
 
-   //here
    getArticleBySlug: async (slug: string): Promise<Article> => {
       const articles = await getDirectusInstance().request<Array<ArticleDto>>(readItems("Article", {
          filter: { slug: { _eq: slug }, status: { _eq: 'published' } },
-         fields: ['*', 'author.*', 'categories.Article_Category_id.*', 'gallery.directus_files_id'],
+         fields: ARTICLE_FIELDS,
          deep: {
+            authors: AUTHORS_DEEP,
             gallery: {
                _limit: -1,
             },
@@ -433,25 +450,30 @@ var articleEndpoints = {
       if (!articles || articles.length === 0) {
          throw new Error(`Article with slug '${slug}' not found`);
       }
-      
-      const members = await getDirectusInstance().request<Array<any>>(readItems("Members", {
-         filter: { Cast: { id: { _eq: articles[0].author?.id } } },
-         fields: ['Picture'],
-         limit: 1
-      }));
+      const article = toArticle(articles[0]);
 
-      if (members && members.length > 0) {
-         articles[0].author!.Member = members[0];
+      const castIds = article.authors.map(a => a.id);
+      if (castIds.length > 0) {
+         const members = await getDirectusInstance().request<Array<any>>(readItems("Members", {
+            filter: { Cast: { id: { _in: castIds } } },
+            fields: ['Picture', 'Cast'],
+            limit: -1
+         }));
+         for (const author of article.authors) {
+            const member = (members || []).find(m => (m.Cast?.id ?? m.Cast) === author.id);
+            if (member) author.Member = member;
+         }
       }
 
-      return articles[0];
+      return article;
    },
 
    getArticleById: async (id: number): Promise<Article | null> => {
       const article = await getDirectusInstance().request<ArticleDto>(readItem("Article", id, {
-         fields: ['*', 'author.*', 'categories.Article_Category_id.*', 'gallery.directus_files_id'],
+         fields: ARTICLE_FIELDS,
+         deep: { authors: AUTHORS_DEEP },
       }));
-      return article || null;
+      return article ? toArticle(article) : null;
    },
 
    getArticlesByEpisodeId: async (episodeId: number): Promise<Array<Article>> => {
@@ -465,7 +487,7 @@ var articleEndpoints = {
          sort: ['-published_at'],
          limit: 5
       }));
-      return articles || [];
+      return (articles || []).map(toArticle);
    },
 
    listCategories: async (): Promise<Array<ArticleCategory>> => {
@@ -489,7 +511,7 @@ var articleEndpoints = {
    getArticlesByAuthorIdCount: async (authorId: number): Promise<number> => {
       const articlesCount = await getDirectusInstance().request(aggregate("Article", {
          aggregate: { count: '*' },
-         query: { filter: { author: { id: { _eq: authorId } }, status: { _eq: 'published' } } },
+         query: { filter: { ...authorFilter(authorId), status: { _eq: 'published' } } },
       }));
       return parseInt(articlesCount[0].count!) || 0;
    },
@@ -498,30 +520,32 @@ var articleEndpoints = {
       const total_count = await articleEndpoints.getArticlesByAuthorIdCount(authorId);
       const articles = await getDirectusInstance().request<Array<ArticleDto>>(readItems("Article", {
          sort: ['-published_at'],
-         fields: ['*', 'author.*', 'categories.Article_Category_id.*', 'gallery.directus_files_id'],
-         filter: { author: { id: { _eq: authorId } }, status: { _eq: 'published' } },
+         fields: ARTICLE_FIELDS,
+         deep: { authors: AUTHORS_DEEP },
+         filter: { ...authorFilter(authorId), status: { _eq: 'published' } },
          limit: articleEndpoints.PAGE_SIZE,
          page
       }));
-      return { articles: articles || [], totalCount: total_count };
+      return { articles: (articles || []).map(toArticle), totalCount: total_count };
    },
 
    getRecentEvents: async (limit: number = 5): Promise<Array<Article>> => {
       const events = await getDirectusInstance().request<Array<ArticleDto>>(readItems("Article", {
          sort: ['-event_time'],
-         fields: ['*', 'author.*', 'categories.Article_Category_id.*', 'gallery.directus_files_id'],
-         filter: { 
+         fields: ARTICLE_FIELDS,
+         filter: {
             status: { _eq: 'published' },
             type: { _in: ['event', 'report'] }
          },
          deep: {
+            authors: AUTHORS_DEEP,
             gallery: {
                _limit: -1,
             },
          },
          limit
       }));
-      return events || [];
+      return (events || []).map(toArticle);
    },
 };
 

@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
             locale: toOgLocale(locale),
             type: "article",
             publishedTime: article?.published_at,
-            authors: article?.author?.Name ? [article.author.Name] : undefined,
+            authors: article?.authors?.length ? article.authors.map(a => a.Name) : undefined,
             images: image ? [{ url: image }] : undefined,
          },
          twitter: {
@@ -101,10 +101,10 @@ const ArticlePage = async ({ params }: { params: Promise<{ slug: string }> }) =>
          "url": `${SITE_URL}/sk/clanky/${article.slug}`,
          "image": article.cover_image ? `${DIRECTUS_URL}/assets/${article.cover_image}` : undefined,
          "datePublished": article.published_at,
-         "author": article.author ? {
+         "author": article.authors.length ? article.authors.map(a => ({
             "@type": "Person",
-            "name": article.author.Name
-         } : undefined,
+            "name": a.Name
+         })) : undefined,
          "publisher": {
             "@type": "Organization",
             "name": "Radio TLIS",

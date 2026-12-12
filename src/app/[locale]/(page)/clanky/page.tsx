@@ -69,10 +69,10 @@ const Articles = async ({
       "url": `${site}/sk/clanky/${a.slug}`,
       "image": a.thumbnail_image ? `${DIRECTUS}/assets/${a.thumbnail_image}` : undefined,
       "datePublished": a.published_at,
-      "author": a.author ? {
+      "author": a.authors?.length ? a.authors.map((au: { Name: string }) => ({
          "@type": "Person",
-         "name": a.author.Name
-      } : undefined,
+         "name": au.Name
+      })) : undefined,
       "publisher": { "@type": "Organization", "name": "Radio TLIS", "url": site }
    }));
 

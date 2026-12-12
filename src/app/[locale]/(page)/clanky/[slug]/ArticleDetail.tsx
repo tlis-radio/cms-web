@@ -20,6 +20,21 @@ interface ArticleDetailProps {
 
 export default function ArticleDetail({ article, episodes, episodeShows, galleryImages }: ArticleDetailProps) {
    const DIRECTUS_URL = process.env.NEXT_PUBLIC_DIRECTUS_URL || "";
+   const authors = article.authors;
+
+   const authorLinks = authors.length > 0 && (
+      <span className="flex items-center gap-1">
+         <FontAwesomeIcon icon={faUser} className="w-4 h-4" />
+         {authors.map((author, i) => (
+            <React.Fragment key={author.id}>
+               {i > 0 && ", "}
+               <Link href={`/ucinkujuci/${author.Slug}`} className="hover:text-white transition-colors">
+                  {author.Name}
+               </Link>
+            </React.Fragment>
+         ))}
+      </span>
+   );
 
    const formatDate = (dateString?: string) => {
       if (!dateString) return null;
@@ -97,15 +112,7 @@ export default function ArticleDetail({ article, episodes, episodeShows, gallery
                               {formatDate(article.published_at)}
                            </span>
                         )}
-                        {article.author && (
-                           <Link 
-                              href={`/ucinkujuci/${article.author.Slug}`}
-                              className="flex items-center gap-1 hover:text-white transition-colors"
-                           >
-                              <FontAwesomeIcon icon={faUser} className="w-4 h-4" />
-                              {article.author.Name}
-                           </Link>
-                        )}
+                        {authorLinks}
                         {isEvent && article.event_time && (
                            <span className="flex items-center gap-1">
                               <FontAwesomeIcon icon={faCalendarAlt} className="w-4 h-4 text-[#d43c4a]" />
@@ -141,15 +148,7 @@ export default function ArticleDetail({ article, episodes, episodeShows, gallery
                            {formatDate(article.published_at)}
                         </span>
                      )}
-                     {article.author && (
-                        <Link 
-                           href={`/ucinkujuci/${article.author.Slug}`}
-                           className="flex items-center gap-1 hover:text-white transition-colors"
-                        >
-                           <FontAwesomeIcon icon={faUser} className="w-4 h-4" />
-                           {article.author.Name}
-                        </Link>
-                     )}
+                     {authorLinks}
                   </div>
                   {article.description && (
                      <p className="text-gray-300 text-left mb-6">{article.description}</p>
@@ -177,26 +176,31 @@ export default function ArticleDetail({ article, episodes, episodeShows, gallery
                {/* Sidebar - 3/12 */}
                <aside className="lg:w-3/12 max-lg:order-1">
                   {/* Author card */}
-                  {article.author && (
+                  {authors.length > 0 && (
                      <div className="bg-[#1c1c1c] rounded-lg p-4 mb-6">
                         <h2 className="text-white font-semibold mb-3 text-sm uppercase tracking-wider">
-                           Autor
+                           {authors.length > 1 ? "Autori" : "Autor"}
                         </h2>
-                        <Link 
-                           href={`/ucinkujuci/${article.author.Slug}`}
-                           className="flex items-center gap-3 group"
-                        >
-                           <div className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold">
-                              {article.author.Member?.Picture ? (
-                              <img className="rounded-full aspect-square object-cover" src={`${DIRECTUS_URL}/assets/${article.author.Member?.Picture}`}></img>
-                              ) : (article.author.Name.charAt(0))}
-                           </div>
-                           <div>
-                              <p className="text-white font-medium group-hover:text-[#d43c4a] transition-colors">
-                                 {article.author.Name}
-                              </p>
-                           </div>
-                        </Link>
+                        <div className="flex flex-col gap-3">
+                           {authors.map((author) => (
+                              <Link
+                                 key={author.id}
+                                 href={`/ucinkujuci/${author.Slug}`}
+                                 className="flex items-center gap-3 group"
+                              >
+                                 <div className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold">
+                                    {author.Member?.Picture ? (
+                                    <img className="rounded-full aspect-square object-cover" src={`${DIRECTUS_URL}/assets/${author.Member?.Picture}`}></img>
+                                    ) : (author.Name.charAt(0))}
+                                 </div>
+                                 <div>
+                                    <p className="text-white font-medium group-hover:text-[#d43c4a] transition-colors">
+                                       {author.Name}
+                                    </p>
+                                 </div>
+                              </Link>
+                           ))}
+                        </div>
                      </div>
                   )}
 

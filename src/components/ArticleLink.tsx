@@ -123,16 +123,21 @@ const ArticleLink: FunctionComponent<ArticleLinkProps> = ({ article }) => {
                </div>
             )}
 
-            {article.author && (
+            {article.authors.length > 0 && (
                <div className="font-argentumSansLight text-sm text-gray-400">
-                  Autor:{" "}
-                  <Link
-                     href={`/ucinkujuci/${article.author.Slug}`}
-                     onClick={(e) => e.stopPropagation()} // Keeps the click inside the author Link
-                     className="text-white hover:text-[#d43c4a] transition-colors underline decoration-dotted font-bold z-10"
-                  >
-                     {article.author.Name}
-                  </Link>
+                  {article.authors.length > 1 ? "Autori" : "Autor"}:{" "}
+                  {article.authors.map((author, i) => (
+                     <React.Fragment key={author.id}>
+                        {i > 0 && ", "}
+                        <Link
+                           href={`/ucinkujuci/${author.Slug}`}
+                           onClick={(e) => e.stopPropagation()} // Keeps the click inside the author Link
+                           className="text-white hover:text-[#d43c4a] transition-colors underline decoration-dotted font-bold z-10"
+                        >
+                           {author.Name}
+                        </Link>
+                     </React.Fragment>
+                  ))}
                </div>
             )}
 

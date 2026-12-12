@@ -22,6 +22,13 @@ export type ArticleFileRelation = {
    directus_files_id: string;
 };
 
+// Row of the Article_Cast junction (article authors, ordered by sort)
+export type ArticleCastRelation = {
+   id?: number;
+   sort?: number | null;
+   Cast_id: CastDto | null;
+};
+
 export type ArticleDto = {
    id: number;
    status: "draft" | "published" | "archived";
@@ -33,7 +40,8 @@ export type ArticleDto = {
    slug: string;
    description?: string;
    content?: string;
-   author?: CastDto;
+   author?: CastDto | null; // old single author; kept only until it is deleted from the CMS
+   authors?: ArticleCastRelation[];
    published_at?: string;
    thumbnail_image?: string;
    cover_image?: string;
@@ -44,4 +52,7 @@ export type ArticleDto = {
    gallery?: ArticleFileRelation[];
 };
 
-export type Article = ArticleDto;
+// Article for the web: authors already unwrapped from the junction, in CMS order
+export type Article = Omit<ArticleDto, "author" | "authors"> & {
+   authors: CastDto[];
+};
