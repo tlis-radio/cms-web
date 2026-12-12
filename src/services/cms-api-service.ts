@@ -510,10 +510,11 @@ var articleEndpoints = {
 
    getArticlesByAuthorIdCount: async (authorId: number): Promise<number> => {
       const articlesCount = await getDirectusInstance().request(aggregate("Article", {
-         aggregate: { count: '*' },
+         // countDistinct: count '*' counts joined junction rows, not articles
+         aggregate: { countDistinct: 'id' },
          query: { filter: { ...authorFilter(authorId), status: { _eq: 'published' } } },
       }));
-      return parseInt(articlesCount[0].count!) || 0;
+      return parseInt((articlesCount[0] as any)?.countDistinct?.id) || 0;
    },
 
    getArticlesByAuthorIdPaginated: async (authorId: number, page: number): Promise<{ articles: Array<Article>, totalCount: number }> => {
