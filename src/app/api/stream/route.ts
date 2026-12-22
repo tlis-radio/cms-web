@@ -1,4 +1,5 @@
-import { getCuratorNow, isShow } from "@/services/curator";
+import CmsApiService from "@/services/cms-api-service";
+import { getCuratorNow, isShow, usesCurator } from "@/services/curator";
 import { Root } from "@/types/streamstatus";
 
 const DEFAULT_TITLE = "Radio TLIS";
@@ -73,16 +74,23 @@ export async function GET(request: Request) {
     const headers = new Headers({ "Cache-Control": "no-store", "Content-Type": "application/json" });
 
     // The curator (stream server calendar) is the single source: a studio broadcast or a scheduled pre-recorded
-    // episode is a show; otherwise it reports the song. If it is unreachable or does not know the song, read Icecast.
+    // episode is a show; otherwise it reports the song. Icecast is not asked then: it belongs to the other stream.
     const now = await getCuratorNow();
-    let result: TrackInfo & { live?: boolean; episodeId?: string | null; addedBy?: string | null; segmentOwner?: string | null };
+    const cmsTitle = usesCurator() ? null : await CmsApiService.Stream.getCurrentStreamTitle();
+    let result: TrackInfo & { live?: boolean; episodeId?: string | null; addedBy?: string | null; segmentOwner?: string | null; segment?: string | null };
 
     if (now && isShow(now)) {
         result = { artist: undefined, songTitle: now.title || LIVE_TITLE, live: true, episodeId: now.episodeId };
     } else if (now?.title) {
-        result = { artist: now.artist || undefined, songTitle: now.title, addedBy: now.addedBy ?? null, segmentOwner: now.segmentOwner ?? null };
+        result = { artist: now.artist || undefined, songTitle: now.title, addedBy: now.addedBy ?? null, segmentOwner: now.segmentOwner ?? null, segment: now.segment ?? null };
+    } else if (cmsTitle) {
+        // Parse if it's in "artist - song" format, otherwise return as songTitle only
+        const parts = cmsTitle.split(" - ");
+        result = parts.length >= 2
+            ? { artist: parts[0].trim(), songTitle: parts[1].trim() }
+            : { artist: undefined, songTitle: cmsTitle };
     } else {
-        const apiEndpoint = process.env.ICECAST_ENDPOINT;
+        const apiEndpoint = usesCurator() ? undefined : process.env.ICECAST_ENDPOINT;
         result = apiEndpoint ? await fetchSourceTitle(apiEndpoint) : { artist: undefined, songTitle: undefined };
     }
 
@@ -92,7 +100,10 @@ export async function GET(request: Request) {
 
     recordTrackChange({ artist: result.artist, songTitle: result.songTitle, idle: result.idle });
 
-    return new Response(JSON.stringify({ ...result, history: trackHistory }), { status: 200, headers });
+    // The curator knows what really played, also from before this server started.
+    const history = now?.history?.map(({ title, artist, ...credit }) => ({ songTitle: title, artist: artist ?? undefined, ...credit })) ?? trackHistory;
+
+    return new Response(JSON.stringify({ ...result, history }), { status: 200, headers });
 }
 
 export const dynamic = "force-dynamic";

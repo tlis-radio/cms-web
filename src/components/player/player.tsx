@@ -110,7 +110,25 @@ const VolumeControl: React.FC<{ volume: number; handleVolumeChange: (event: Reac
    );
 };
 
-interface RecentTrack {
+/** who put the song in the library, the blok it plays in and whose blok that is (from the curator) */
+interface Credit {
+   addedBy?: string | null;
+   segment?: string | null;
+   segmentOwner?: string | null;
+}
+
+const CreditText: React.FC<{ credit: Credit }> = ({ credit }) => {
+   const t = useTranslations("player");
+   const { addedBy, segment, segmentOwner } = credit;
+   return (
+      <>
+         {addedBy && <span className="text-gray-400">• {t("added_by", { name: addedBy })}</span>}
+         {segment && <span className="text-gray-400">• {t("block_by", { name: segmentOwner ? `${segment} (${segmentOwner})` : segment })}</span>}
+      </>
+   );
+};
+
+interface RecentTrack extends Credit {
    artist?: string;
    title: string;
    cover: string | null;
@@ -156,7 +174,8 @@ const Player: React.FC<{}> = () => {
    const [volume, setVolume] = useState(1);
    const previousVolumeRef = useRef(1);
    const [streamTitle, setStreamTitle] = useState("Radio TLIS");
-   const [streamCredit, setStreamCredit] = useState<{ addedBy?: string | null; segmentOwner?: string | null }>({});
+   const [streamCredit, setStreamCredit] = useState<Credit>({});
+   const creditRef = useRef<Credit>({});
    const [streamArtist, setStreamArtist] = useState<string | undefined>("Radio TLIS");
    const [albumCover, setAlbumCover] = useState<string | null>(null);
    const [displayTitle, setDisplayTitle] = useState<string>("RADIO TLIS");
@@ -321,13 +340,18 @@ const Player: React.FC<{}> = () => {
             const text = await response.text();
             if (!text) return;
             const data = JSON.parse(text);
-            setStreamCredit((prev) => (prev.addedBy === data.addedBy && prev.segmentOwner === data.segmentOwner ? prev : { addedBy: data.addedBy, segmentOwner: data.segmentOwner }));
+            const previousCredit = creditRef.current;
+            creditRef.current = { addedBy: data.addedBy, segment: data.segment, segmentOwner: data.segmentOwner };
+            setStreamCredit(creditRef.current);
 
             if (!hasSeededHistoryRef.current) {
                hasSeededHistoryRef.current = true;
                if (Array.isArray(data.history) && data.history.length > 0) {
                   Promise.all(
-                     (data.history as Array<{ artist?: string; songTitle?: string }>).map(async (item) => ({
+                     (data.history as Array<{ artist?: string; songTitle?: string } & Credit>).map(async (item) => ({
+                        addedBy: item.addedBy,
+                        segment: item.segment,
+                        segmentOwner: item.segmentOwner,
                         artist: item.artist,
                         title: item.songTitle || "",
                         cover: await resolveCover(item.artist || "", item.songTitle || ""),
@@ -346,7 +370,7 @@ const Player: React.FC<{}> = () => {
                if (data.songTitle !== streamTitle || data.artist !== streamArtist) {
                   if (!isPlaceholderTitle(streamTitle)) {
                      setRecentTracks((prev) => [
-                        { artist: streamArtist, title: streamTitle, cover: albumCoverRef.current },
+                        { artist: streamArtist, title: streamTitle, cover: albumCoverRef.current, ...previousCredit },
                         ...prev,
                      ].slice(0, RECENT_TRACKS_LIMIT));
                   }
@@ -359,7 +383,7 @@ const Player: React.FC<{}> = () => {
                if (idleTitle !== streamTitle) {
                   if (!isPlaceholderTitle(streamTitle)) {
                      setRecentTracks((prev) => [
-                        { artist: streamArtist, title: streamTitle, cover: albumCoverRef.current },
+                        { artist: streamArtist, title: streamTitle, cover: albumCoverRef.current, ...previousCredit },
                         ...prev,
                      ].slice(0, RECENT_TRACKS_LIMIT));
                   }
@@ -372,7 +396,7 @@ const Player: React.FC<{}> = () => {
                if (data.songTitle !== streamTitle) {
                   if (!isPlaceholderTitle(streamTitle)) {
                      setRecentTracks((prev) => [
-                        { artist: streamArtist, title: streamTitle, cover: albumCoverRef.current },
+                        { artist: streamArtist, title: streamTitle, cover: albumCoverRef.current, ...previousCredit },
                         ...prev,
                      ].slice(0, RECENT_TRACKS_LIMIT));
                   }
@@ -486,7 +510,7 @@ const Player: React.FC<{}> = () => {
                               </div>
                               <div className="min-w-0">
                                  <p className="text-sm text-white truncate">{track.title}</p>
-                                 <p className="text-xs text-gray-400 truncate">{track.artist || t("radio_tlis")}</p>
+                                 <p className="text-xs text-gray-400 truncate">{track.artist || t("radio_tlis")} <CreditText credit={track} /></p>
                               </div>
                            </li>
                         ))}
@@ -531,12 +555,7 @@ const Player: React.FC<{}> = () => {
                   )}
                   <div className="flex items-center gap-2 text-xs text-gray-300 flex-wrap">
                      <span suppressHydrationWarning>{subtitle}</span>
-                     {mode === "stream" && streamCredit.addedBy && (
-                        <span className="text-gray-400">• {t("added_by", { name: streamCredit.addedBy })}</span>
-                     )}
-                     {mode === "stream" && streamCredit.segmentOwner && streamCredit.segmentOwner !== streamCredit.addedBy && (
-                        <span className="text-gray-400">• {t("block_by", { name: streamCredit.segmentOwner })}</span>
-                     )}
+                     {mode === "stream" && <CreditText credit={streamCredit} />}
                      {mode === "archive" && duration > 0 && (
                         <>
                            <span>•</span>

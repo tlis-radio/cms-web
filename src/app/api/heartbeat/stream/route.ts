@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { trackStreamSegment } from "@/lib/statistics";
 import { resolveSessionId } from "@/lib/session";
-import { getDirectusInstance } from "@/services/cms-api-service";
-import { getCuratorNow, isShow } from "@/services/curator";
+import CmsApiService, { getDirectusInstance } from "@/services/cms-api-service";
+import { getCuratorNow, isShow, reportListen, usesCurator, type ListenEvent } from "@/services/curator";
 import { createItem, readItem, updateItem } from "@directus/sdk";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +16,13 @@ export const dynamic = "force-dynamic";
 export async function POST(request: NextRequest) {
   try {
 
+    const { sessionId, isAnonymous } = resolveSessionId(request);
+    const body = await request.json().catch(() => null);
+    const event: ListenEvent = ["play", "stop", "error"].includes(body?.event) ? body.event : "beat";
+    // Before the switch below: that one is for the CMS, CURATOR_URL is the switch for the curator
+    await reportListen(request, { sessionId, isAnonymous }, event, typeof body?.locale === "string" ? body.locale : "");
+    if (event !== "beat") return NextResponse.json({ ok: true });
+
     const enabled = process.env.TRACKER_ENABLED === 'true';
     if (!enabled) {
         return NextResponse.json(
@@ -26,14 +33,22 @@ export async function POST(request: NextRequest) {
 
     // Which episode is on air and since when comes from the curator (a studio broadcast with a Live block, or a
     // scheduled pre-recorded episode). Music and unplanned broadcasts have no episode: nothing to count.
-    const now = await getCuratorNow();
-    if (!now || !isShow(now) || !now.episodeId || !now.startedAt) return NextResponse.json({ok:true});
+    // A site without the curator still takes them from the CMS field.
+    let onAir: { episodeId: string; startedAt: number } | null = null;
+    if (usesCurator()) {
+      const now = await getCuratorNow();
+      if (now && isShow(now) && now.episodeId && now.startedAt) onAir = { episodeId: now.episodeId, startedAt: now.startedAt };
+    } else {
+      const current = await CmsApiService.Stream.getCurrentStream();
+      const startedAt = current ? new Date(current.updated_at).getTime() : 0;
+      if (current?.current_episode && startedAt) onAir = { episodeId: current.current_episode.id, startedAt };
+    }
+    if (!onAir) return NextResponse.json({ok:true});
 
-    const elapsedSeconds = Math.floor((Date.now() - now.startedAt) / 1000);
+    const elapsedSeconds = Math.floor((Date.now() - onAir.startedAt) / 1000);
     const segmentIndex = Math.floor(elapsedSeconds / 15);
 
-    const { sessionId, isAnonymous } = resolveSessionId(request);
-    const episodeId = now.episodeId;
+    const episodeId = onAir.episodeId;
 
     const { isFirstHeartbeat } = await trackStreamSegment(
       sessionId,

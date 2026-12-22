@@ -4,7 +4,21 @@ import React, { createContext, useContext, useEffect, useState, useRef } from "r
 import { UmamiTrack } from "@/components/Analytics";
 import { isTapped } from "@/components/svab/audio/tap";
 
-const STREAM_URL = "https://stream.tlis.sk/tlis.mp3";
+// Set at build time per site (.github/workflows): the test site plays the curator's stream.
+const STREAM_URL = process.env.NEXT_PUBLIC_STREAM_URL || "https://stream.tlis.sk/tlis.mp3";
+
+const pageLocale = () => window.location.pathname.split("/")[1] ?? "";
+
+/** Tells the server that the stream was started, stopped or did not start. keepalive: also when the page is closing. */
+function reportStream(event: "play" | "stop" | "error") {
+  fetch("/api/heartbeat/stream", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ event, locale: pageLocale() }),
+    credentials: "include",
+    keepalive: true,
+  }).catch((err) => console.error("Stream report failed:", err));
+}
 
 type PlayerMode = "stream" | "archive";
 
@@ -61,7 +75,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     album: string;
     image: string;
   } | null>(null);
-  const [src, setSrc] = useState<string>("https://stream.tlis.sk/tlis.mp3");
+  const [src, setSrc] = useState<string>(STREAM_URL);
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [duration, setDuration] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(false);
@@ -110,7 +124,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       };
       setIsPlaying(true);
     } else {
-      setSrc("https://stream.tlis.sk/tlis.mp3");
+      setSrc(STREAM_URL);
     }
 
     // The live stream is loaded with CORS so the cockroach can listen to it (src/components/svab).
@@ -232,13 +246,14 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         // Try to start the live stream; the "stream unavailable" popup only shows if it fails.
         const handleStreamFailure = () => {
           UmamiTrack("Play Disabled");
+          reportStream("error");
           setIsLoading(false);
           setIsPlaying(false);
           setShowStreamDisabled(true);
         };
 
         setIsLoading(true);
-        audio.src = "https://stream.tlis.sk/tlis.mp3";
+        audio.src = STREAM_URL;
         audio.load();
 
         streamHandleCanPlay = () => {
@@ -302,6 +317,18 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, [isPlaying, mode]);
 
+  // The curator counts who started the stream and during what they switched it off
+  useEffect(() => {
+    if (!isPlaying || mode !== "stream") return;
+    const onLeave = () => reportStream("stop");
+    reportStream("play");
+    window.addEventListener("pagehide", onLeave);
+    return () => {
+      window.removeEventListener("pagehide", onLeave);
+      reportStream("stop");
+    };
+  }, [isPlaying, mode]);
+
   // Segment tracking for archive and periodic heartbeat for stream
   const lastTrackedSegment = useRef<number>(-1);
 
@@ -346,7 +373,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         await fetch("/api/heartbeat/stream", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({}),
+          body: JSON.stringify({ locale: pageLocale() }),
           credentials: "include",
         });
       } catch (err) {
