@@ -156,6 +156,7 @@ const Player: React.FC<{}> = () => {
    const [volume, setVolume] = useState(1);
    const previousVolumeRef = useRef(1);
    const [streamTitle, setStreamTitle] = useState("Radio TLIS");
+   const [streamCredit, setStreamCredit] = useState<{ addedBy?: string | null; segmentOwner?: string | null }>({});
    const [streamArtist, setStreamArtist] = useState<string | undefined>("Radio TLIS");
    const [albumCover, setAlbumCover] = useState<string | null>(null);
    const [displayTitle, setDisplayTitle] = useState<string>("RADIO TLIS");
@@ -320,6 +321,7 @@ const Player: React.FC<{}> = () => {
             const text = await response.text();
             if (!text) return;
             const data = JSON.parse(text);
+            setStreamCredit((prev) => (prev.addedBy === data.addedBy && prev.segmentOwner === data.segmentOwner ? prev : { addedBy: data.addedBy, segmentOwner: data.segmentOwner }));
 
             if (!hasSeededHistoryRef.current) {
                hasSeededHistoryRef.current = true;
@@ -529,6 +531,12 @@ const Player: React.FC<{}> = () => {
                   )}
                   <div className="flex items-center gap-2 text-xs text-gray-300 flex-wrap">
                      <span suppressHydrationWarning>{subtitle}</span>
+                     {mode === "stream" && streamCredit.addedBy && (
+                        <span className="text-gray-400">• {t("added_by", { name: streamCredit.addedBy })}</span>
+                     )}
+                     {mode === "stream" && streamCredit.segmentOwner && streamCredit.segmentOwner !== streamCredit.addedBy && (
+                        <span className="text-gray-400">• {t("block_by", { name: streamCredit.segmentOwner })}</span>
+                     )}
                      {mode === "archive" && duration > 0 && (
                         <>
                            <span>•</span>

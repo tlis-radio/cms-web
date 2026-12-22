@@ -26,7 +26,9 @@
     "loading": "Завантаження...",
     "archive_label": " передачі",
     "recently_played": "Нещодавно грало",
-    "recently_played_empty": "Поки що нічого не грало"
+    "recently_played_empty": "Поки що нічого не грало",
+    "added_by": "додано: {name}",
+    "block_by": "блок: {name}"
   },
   "breadcrumbs": {
     "home": "Головна"

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { trackStreamSegment } from "@/lib/statistics";
 import { resolveSessionId } from "@/lib/session";
-import CmsApiService, { getDirectusInstance } from "@/services/cms-api-service";
+import { getDirectusInstance } from "@/services/cms-api-service";
+import { getCuratorNow, isShow } from "@/services/curator";
 import { createItem, readItem, updateItem } from "@directus/sdk";
 
 export const dynamic = "force-dynamic";
@@ -23,18 +24,16 @@ export async function POST(request: NextRequest) {
         );
     }
 
-    const currentStream = await CmsApiService.Stream.getCurrentStream();
-    if(!currentStream) return NextResponse.json({ok:true});
+    // Which episode is on air and since when comes from the curator (a studio broadcast with a Live block, or a
+    // scheduled pre-recorded episode). Music and unplanned broadcasts have no episode: nothing to count.
+    const now = await getCuratorNow();
+    if (!now || !isShow(now) || !now.episodeId || !now.startedAt) return NextResponse.json({ok:true});
 
-    const started_at = new Date(currentStream.updated_at).getTime();
-    const now = Date.now();
-    const elapsedSeconds = Math.floor((now - started_at) / 1000);
+    const elapsedSeconds = Math.floor((Date.now() - now.startedAt) / 1000);
     const segmentIndex = Math.floor(elapsedSeconds / 15);
 
-    if(!currentStream.current_episode || !started_at) return NextResponse.json({ok:true});
-
     const { sessionId, isAnonymous } = resolveSessionId(request);
-    const episodeId = currentStream.current_episode.id;
+    const episodeId = now.episodeId;
 
     const { isFirstHeartbeat } = await trackStreamSegment(
       sessionId,

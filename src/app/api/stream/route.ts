@@ -1,7 +1,8 @@
-import CmsApiService from "@/services/cms-api-service";
+import { getCuratorNow, isShow } from "@/services/curator";
 import { Root } from "@/types/streamstatus";
 
 const DEFAULT_TITLE = "Radio TLIS";
+const LIVE_TITLE = "Naživo";
 const HISTORY_LIMIT = 5;
 
 interface TrackInfo {
@@ -71,15 +72,15 @@ async function fetchSourceTitle(apiEndpoint: string): Promise<TrackInfo> {
 export async function GET(request: Request) {
     const headers = new Headers({ "Cache-Control": "no-store", "Content-Type": "application/json" });
 
-    const currentStreamTitle = await CmsApiService.Stream.getCurrentStreamTitle();
-    let result: TrackInfo;
+    // The curator (stream server calendar) is the single source: a studio broadcast or a scheduled pre-recorded
+    // episode is a show; otherwise it reports the song. If it is unreachable or does not know the song, read Icecast.
+    const now = await getCuratorNow();
+    let result: TrackInfo & { live?: boolean; episodeId?: string | null; addedBy?: string | null; segmentOwner?: string | null };
 
-    if (currentStreamTitle) {
-        // Parse if it's in "artist - song" format, otherwise return as songTitle only
-        const parts = currentStreamTitle.split(" - ");
-        result = parts.length >= 2
-            ? { artist: parts[0].trim(), songTitle: parts[1].trim() }
-            : { artist: undefined, songTitle: currentStreamTitle };
+    if (now && isShow(now)) {
+        result = { artist: undefined, songTitle: now.title || LIVE_TITLE, live: true, episodeId: now.episodeId };
+    } else if (now?.title) {
+        result = { artist: now.artist || undefined, songTitle: now.title, addedBy: now.addedBy ?? null, segmentOwner: now.segmentOwner ?? null };
     } else {
         const apiEndpoint = process.env.ICECAST_ENDPOINT;
         result = apiEndpoint ? await fetchSourceTitle(apiEndpoint) : { artist: undefined, songTitle: undefined };
@@ -89,7 +90,7 @@ export async function GET(request: Request) {
         result = { ...result, artist: undefined, songTitle: DEFAULT_TITLE };
     }
 
-    recordTrackChange(result);
+    recordTrackChange({ artist: result.artist, songTitle: result.songTitle, idle: result.idle });
 
     return new Response(JSON.stringify({ ...result, history: trackHistory }), { status: 200, headers });
 }
