@@ -26,7 +26,9 @@
     "loading": "Wird geladen...",
     "archive_label": " Sendungen",
     "recently_played": "Zuletzt gespielt",
-    "recently_played_empty": "Bisher nichts gespielt"
+    "recently_played_empty": "Bisher nichts gespielt",
+    "added_by": "hinzugefügt von {name}",
+    "block_by": "Block: {name}"
   },
   "breadcrumbs": {
     "home": "Startseite"

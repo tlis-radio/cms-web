@@ -14,6 +14,10 @@ export interface CuratorNow {
    episodeId: string | null;
    planned: boolean;
    startedAt: number | null;
+   /** music only: who put the song in the library, the blok it plays in and whose blok that is */
+   addedBy?: string | null;
+   segment?: string | null;
+   segmentOwner?: string | null;
 }
 
 /** null when CURATOR_URL is not set or the curator does not answer in time. */
