@@ -8,7 +8,6 @@
 
 export const DELAY = 0.28; // seconds
 const SHAPE_LAG = 0.04; // seconds the mouth shapes themselves come late
-const WAIT = DELAY - SHAPE_LAG;
 const TALKS = 0.6; // chance of speech that opens the gate
 const STOPS = 0.4; // and that closes it again
 const DANCE_AFTER = 1.2; // seconds of music before he starts dancing, so a short jingle or a pause doesn't set him off
@@ -57,7 +56,7 @@ export class Speech {
 	private music = 0; // seconds of sound without anyone talking
 	private queue: {at: number; open: number; width: number; level: number}[] = []; // shapes waiting for their sound
 
-	constructor(private ctx: AudioContext, source: AudioNode, private el: HTMLAudioElement) {
+	constructor(private ctx: AudioContext, source: AudioNode, private el: HTMLAudioElement, private delay: DelayNode) {
 		// the element's volume is already in the sound; undone here so a quiet player doesn't close his mouth
 		this.volume = ctx.createGain();
 		this.meter = ctx.createAnalyser();
@@ -110,14 +109,15 @@ export class Speech {
 		// the shape says how the mouth looks, the loudness how far it really opens
 		const [open, width] = SHAPES[this.viseme];
 		const now = this.ctx.currentTime;
+		const due = now - Math.max(0, this.delay.delayTime.value - SHAPE_LAG); // the sound being heard right now
 		this.queue.push({at: now, open: stretch(open * Math.min(1, 0.25 + 1.3 * level)), width, level});
-		while (this.queue.length > 1 && this.queue[1].at <= now - WAIT) this.queue.shift();
+		while (this.queue.length > 1 && this.queue[1].at <= due) this.queue.shift();
 		const heard = this.queue[0];
 		if (this.talks || !this.heardGate) this.music = 0;
 		else if (rms > 0.004) this.music += dt;
 		this.talk.song = this.music > DANCE_AFTER;
 		// shut while nobody talks, the drawn smile while he dances
-		const target = this.talks && heard.at <= now - WAIT ? heard : {open: this.talk.song ? 1 : 0, width: 1, level: 0};
+		const target = this.talks && heard.at <= due ? heard : {open: this.talk.song ? 1 : 0, width: 1, level: 0};
 		const k = 1 - Math.exp(-dt * EASE);
 		this.talk.open += (target.open - this.talk.open) * k;
 		this.talk.width += (target.width - this.talk.width) * k;

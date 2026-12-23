@@ -103,8 +103,9 @@ export async function GET(request: Request) {
     // The curator knows what really played, also from before this server started.
     const history = now?.history?.map(({ title, artist, ...credit }) => ({ songTitle: title, artist: artist ?? undefined, ...credit })) ?? trackHistory;
 
-    // Is it just music, with no show on air? null = the curator did not answer, so nobody knows.
-    const music = usesCurator() ? (now ? !isShow(now) : null) : !cmsTitle;
+    // Is it certainly just music, with no show on air? null = the curator did not answer. Without a curator nobody can
+    // promise it (a broadcast may have no title in the CMS), so it's false.
+    const music = usesCurator() ? (now ? !isShow(now) : null) : false;
 
     return new Response(JSON.stringify({ ...result, music, history }), { status: 200, headers });
 }

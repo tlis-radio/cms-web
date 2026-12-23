@@ -1,7 +1,5 @@
-// Live audio analysis: how much energy the music has right now, per band. The mouth's voice comes from ./vocals.
+// Live audio analysis: how much energy the music has right now, per band. The mouth is ./speech.
 // Everything runs on an AnalyserNode once per animation frame, so it follows whatever is playing right now.
-
-import {Vocals} from './vocals';
 
 export type AudioState = {
 	active: boolean; // something audible is coming in
@@ -11,12 +9,9 @@ export type AudioState = {
 	mid: number; // 0..1 the same for the middle (melody, snares, vocals)
 	high: number; // 0..1 the same for the top (hats, cymbals)
 	rate: number; // bass hits per second, i.e. how fast the music is moving
-	voice: number; // 0..1 mouth openness
-	singing: number; // 0..1, someone is singing or talking right now (a steady pitch, never a drum)
-	bright: number; // 0..1, how much of the voice sits in the upper formants (wide vs round mouth)
 };
 
-export const SILENT: AudioState = {active: false, energy: 0, drive: 0, bass: 0, mid: 0, high: 0, rate: 2, voice: 0, singing: 0, bright: 0.5};
+export const SILENT: AudioState = {active: false, energy: 0, drive: 0, bass: 0, mid: 0, high: 0, rate: 2};
 
 const FFT = 1024;
 const GATE = 0.004; // rms below this counts as silence
@@ -84,7 +79,6 @@ export class Analyzer {
 	private bass = new Band(30, 180);
 	private mid = new Band(180, 2500);
 	private high = new Band(4000, 12000);
-	private vocals: Vocals;
 
 	/** Listens to `node` (the site's player); the sound itself goes out untouched, so the music isn't delayed. */
 	constructor(ctx: AudioContext, node: AudioNode) {
@@ -92,7 +86,6 @@ export class Analyzer {
 		this.analyser.fftSize = FFT;
 		this.analyser.smoothingTimeConstant = 0;
 		node.connect(this.analyser);
-		this.vocals = new Vocals(ctx, node);
 	}
 	/** Call once per frame. */
 	update(dt: number): AudioState {
@@ -102,7 +95,6 @@ export class Analyzer {
 			this.energy *= Math.exp(-dt * 3);
 			this.drive *= Math.exp(-dt * 2);
 			this.warm = 0;
-			this.vocals.fade(dt);
 			this.bass.fade(dt);
 			this.mid.fade(dt);
 			this.high.fade(dt);
@@ -158,8 +150,6 @@ export class Analyzer {
 		}
 		this.drive += (drive - this.drive) * (1 - Math.exp(-dt * (drive > this.drive ? 4 : 1.5)));
 
-		this.vocals.update(dt, loud);
-
 		return this.state(active);
 	}
 
@@ -172,9 +162,6 @@ export class Analyzer {
 			mid: this.mid.value,
 			high: this.high.value,
 			rate: 1 / this.bass.gap,
-			voice: this.vocals.voice ?? 0,
-			singing: this.vocals.gate,
-			bright: this.vocals.bright ?? 0.5,
 		};
 	}
 }

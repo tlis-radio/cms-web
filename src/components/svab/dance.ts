@@ -2,8 +2,8 @@ import {SILENT, type AudioState} from './audio/analyzer';
 import type {Talk} from './audio/speech';
 import {Pose, REST} from './character/Character';
 
-export type DanceSettings = {intensity: number; lipSync: boolean};
-export const DEFAULT_DANCE: DanceSettings = {intensity: 1, lipSync: true};
+export type DanceSettings = {intensity: number};
+export const DEFAULT_DANCE: DanceSettings = {intensity: 1};
 
 // Side-stepping: two steps out to the right and back, then the same to the left.
 // Each entry is which foot moves and where it lands (in strides from home); the leading foot goes first.
@@ -88,10 +88,8 @@ export class Dancer {
 		out.antennaL = this.spring(this.antL, idle, -1.2 * turn + 0.6 * drop, dt);
 		out.antennaR = this.spring(this.antR, -idle, -1.2 * turn - 0.6 * drop, dt);
 
-		// mouth: the drawn smile always, except while someone sings: then it closes between syllables and opens back up
-		// to the smile on each one. Never wider or taller than the drawing.
-		const sing = settings.lipSync && audio.active ? audio.singing : 0;
-		out.mouth = 1 - 0.6 * sing * (1 - audio.voice);
+		// the drawn smile, except while he is the moderator
+		out.mouth = 1;
 		out.mouthW = 1;
 		if (talk) {
 			out.mouth = talk.open;
