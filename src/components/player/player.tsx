@@ -110,21 +110,18 @@ const VolumeControl: React.FC<{ volume: number; handleVolumeChange: (event: Reac
    );
 };
 
-/** who put the song in the library, the blok it plays in and whose blok that is (from the curator) */
+/** who put the song in the library (from the curator) */
 interface Credit {
    addedBy?: string | null;
-   segment?: string | null;
-   segmentOwner?: string | null;
 }
 
-/** One short piece for the narrow line: blok and who added the song; what each name is, is in the tooltip. */
+/** Who added the song, by name only; the tooltip says what the name is. */
 const CreditText: React.FC<{ credit: Credit }> = ({ credit }) => {
    const t = useTranslations("player");
-   const { addedBy, segment } = credit;
-   if (!addedBy && !segment) return null;
-   const title = [segment && t("block_by", { name: segment }), addedBy && t("added_by", { name: addedBy })].filter(Boolean).join(", ");
+   const { addedBy } = credit;
+   if (!addedBy) return null;
    return (
-      <span className="text-gray-400 truncate min-w-0" title={title}>• {[segment, addedBy].filter(Boolean).join(" · ")}</span>
+      <span className="text-gray-400 truncate min-w-0" title={t("added_by", { name: addedBy })}>• {addedBy}</span>
    );
 };
 
@@ -344,7 +341,7 @@ const Player: React.FC<{}> = () => {
             // null = unknown right now: keep what we knew
             if (typeof data.music === "boolean") setStreamMusic(data.music);
             const previousCredit = creditRef.current;
-            creditRef.current = { addedBy: data.addedBy, segment: data.segment, segmentOwner: data.segmentOwner };
+            creditRef.current = { addedBy: data.addedBy };
             setStreamCredit(creditRef.current);
 
             if (!hasSeededHistoryRef.current) {
@@ -353,8 +350,6 @@ const Player: React.FC<{}> = () => {
                   Promise.all(
                      (data.history as Array<{ artist?: string; songTitle?: string } & Credit>).map(async (item) => ({
                         addedBy: item.addedBy,
-                        segment: item.segment,
-                        segmentOwner: item.segmentOwner,
                         artist: item.artist,
                         title: item.songTitle || "",
                         cover: await resolveCover(item.artist || "", item.songTitle || ""),

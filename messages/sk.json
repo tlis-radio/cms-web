@@ -27,8 +27,7 @@
     "archive_label": " relácie",
     "recently_played": "Naposledy hrané",
     "recently_played_empty": "Zatiaľ nič nehralo",
-    "added_by": "pridal/a {name}",
-    "block_by": "blok: {name}"
+    "added_by": "pridal/a {name}"
   },
   "breadcrumbs": {
     "home": "Domov"

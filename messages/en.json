@@ -27,8 +27,7 @@
     "archive_label": " shows",
     "recently_played": "Recently played",
     "recently_played_empty": "Nothing played yet",
-    "added_by": "added by {name}",
-    "block_by": "block: {name}"
+    "added_by": "added by {name}"
   },
   "breadcrumbs": {
     "home": "Home"

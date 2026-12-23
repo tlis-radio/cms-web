@@ -27,8 +27,7 @@
     "archive_label": " programas",
     "recently_played": "Reproducido recientemente",
     "recently_played_empty": "Aún no ha sonado nada",
-    "added_by": "añadida por {name}",
-    "block_by": "bloque: {name}"
+    "added_by": "añadida por {name}"
   },
   "breadcrumbs": {
     "home": "Inicio"

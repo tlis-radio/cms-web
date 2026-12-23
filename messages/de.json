@@ -27,8 +27,7 @@
     "archive_label": " Sendungen",
     "recently_played": "Zuletzt gespielt",
     "recently_played_empty": "Bisher nichts gespielt",
-    "added_by": "hinzugefügt von {name}",
-    "block_by": "Block: {name}"
+    "added_by": "hinzugefügt von {name}"
   },
   "breadcrumbs": {
     "home": "Startseite"
