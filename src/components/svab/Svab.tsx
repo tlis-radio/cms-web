@@ -30,25 +30,41 @@ export default function Svab() {
   const welcome = isPlaying && (mode === "archive" ? testing : streamMusic !== null);
   const [here, setHere] = useState(false); // mounted
   const [shown, setShown] = useState(false); // slid in
+  const comeRef = useRef<(() => void) | null>(null); // set while he is welcome
 
   useEffect(() => {
     if (!welcome || !canTap()) return;
     let frame = 0;
     let last = Date.now();
+    const due = () => testing || listened >= LISTEN;
     // does nothing when he is already here
     const come = () => {
       const now = Date.now();
       listened += now - last;
       last = now;
-      if ((!testing && listened < LISTEN) || !tapPlayer(audioRef.current)) return;
+      if (!due() || !tapPlayer(audioRef.current)) return;
       setHere(true);
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(() => setShown(true));
+        // asked again: he may have been clicked away in the meantime
+        frame = requestAnimationFrame(() => due() && setShown(true));
       });
     };
     come();
     const timer = window.setInterval(come, CHECK_EVERY);
+    comeRef.current = come;
+    return () => {
+      window.clearInterval(timer);
+      comeRef.current = null;
+      cancelAnimationFrame(frame);
+      setShown(false);
+    };
+  }, [welcome, testing, audioRef]);
+
+  // Listens as soon as the stream plays: called before it is known what is on air, he comes once it is.
+  const streaming = isPlaying && mode !== "archive";
+  useEffect(() => {
+    if (!streaming) return;
     let typed = "";
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
@@ -58,16 +74,11 @@ export default function Svab() {
       if (typed !== CALL) return;
       typed = "";
       listened = LISTEN;
-      come();
+      comeRef.current?.();
     };
     window.addEventListener("keydown", onKey);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("keydown", onKey);
-      cancelAnimationFrame(frame);
-      setShown(false);
-    };
-  }, [welcome, testing, audioRef]);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [streaming]);
 
   const shoo = () => {
     listened = 0;
