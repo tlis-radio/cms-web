@@ -117,14 +117,14 @@ interface Credit {
    segmentOwner?: string | null;
 }
 
+/** One short piece for the narrow line: blok and who added the song; what each name is, is in the tooltip. */
 const CreditText: React.FC<{ credit: Credit }> = ({ credit }) => {
    const t = useTranslations("player");
-   const { addedBy, segment, segmentOwner } = credit;
+   const { addedBy, segment } = credit;
+   if (!addedBy && !segment) return null;
+   const title = [segment && t("block_by", { name: segment }), addedBy && t("added_by", { name: addedBy })].filter(Boolean).join(", ");
    return (
-      <>
-         {addedBy && <span className="text-gray-400">• {t("added_by", { name: addedBy })}</span>}
-         {segment && <span className="text-gray-400">• {t("block_by", { name: segmentOwner ? `${segment} (${segmentOwner})` : segment })}</span>}
-      </>
+      <span className="text-gray-400 truncate min-w-0" title={title}>• {[segment, addedBy].filter(Boolean).join(" · ")}</span>
    );
 };
 
@@ -553,8 +553,8 @@ const Player: React.FC<{}> = () => {
                         text={title || ''}
                      />
                   )}
-                  <div className="flex items-center gap-2 text-xs text-gray-300 flex-wrap">
-                     <span suppressHydrationWarning>{subtitle}</span>
+                  <div className="flex items-center gap-2 text-xs text-gray-300 min-w-0 whitespace-nowrap">
+                     <span className="truncate flex-shrink-0 max-w-[60%]" suppressHydrationWarning>{subtitle}</span>
                      {mode === "stream" && <CreditText credit={streamCredit} />}
                      {mode === "archive" && duration > 0 && (
                         <>
