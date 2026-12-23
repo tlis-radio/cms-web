@@ -7,7 +7,6 @@
 // Typing "tlis" while the stream plays calls him right away.
 
 import React, {useEffect, useReducer, useRef, useState} from "react";
-import {usePathname} from "next/navigation";
 import {usePlayer} from "@/context/PlayerContext";
 import {canTap, tapPlayer, tapSpeech} from "./audio/tap";
 import {SILENT} from "./audio/analyzer";
@@ -25,9 +24,9 @@ const VIEWBOX = `-150 -110 1098 ${GROUND_Y + 110 + 40}`;
 
 export default function Svab() {
   const {isPlaying, mode, audioRef, streamMusic} = usePlayer();
-  const testing = !!usePathname()?.endsWith("/svab-test"); // the test page plays archive episodes, without the wait
-  const talking = mode === "archive" || streamMusic === false;
-  const welcome = isPlaying && (mode === "archive" ? testing : streamMusic !== null);
+  const streaming = isPlaying && mode !== "archive";
+  const talking = streamMusic === false;
+  const welcome = streaming && streamMusic !== null;
   const [here, setHere] = useState(false); // mounted
   const [shown, setShown] = useState(false); // slid in
   const comeRef = useRef<(() => void) | null>(null); // set while he is welcome
@@ -36,7 +35,7 @@ export default function Svab() {
     if (!welcome || !canTap()) return;
     let frame = 0;
     let last = Date.now();
-    const due = () => testing || listened >= LISTEN;
+    const due = () => listened >= LISTEN;
     // does nothing when he is already here
     const come = () => {
       const now = Date.now();
@@ -59,10 +58,9 @@ export default function Svab() {
       cancelAnimationFrame(frame);
       setShown(false);
     };
-  }, [welcome, testing, audioRef]);
+  }, [welcome, audioRef]);
 
   // Listens as soon as the stream plays: called before it is known what is on air, he comes once it is.
-  const streaming = isPlaying && mode !== "archive";
   useEffect(() => {
     if (!streaming) return;
     let typed = "";

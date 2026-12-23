@@ -2,7 +2,7 @@
 import React, { createContext, useContext, useEffect, useState, useRef } from "react";
 
 import { UmamiTrack } from "@/components/Analytics";
-import { canTap, isTapped } from "@/components/svab/audio/tap";
+import { isTapped } from "@/components/svab/audio/tap";
 
 // Set at build time per site (.github/workflows): the test site plays the curator's stream.
 const STREAM_URL = process.env.NEXT_PUBLIC_STREAM_URL || "https://stream.tlis.sk/tlis.mp3";
@@ -132,9 +132,9 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setSrc(STREAM_URL);
     }
 
-    // Everything is loaded with CORS where the cockroach can listen to it (src/components/svab).
+    // The live stream is loaded with CORS so the cockroach can listen to it (src/components/svab).
     // Once he has, the element plays through Web Audio for good, so archive files need CORS too or they'd be silent.
-    const cors = src === STREAM_URL || canTap() || isTapped() ? "anonymous" : null;
+    const cors = src === STREAM_URL || isTapped() ? "anonymous" : null;
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.crossOrigin = cors;
