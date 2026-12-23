@@ -53,6 +53,10 @@ interface PlayerContextType {
   
   showStreamDisabled: boolean;
   setShowStreamDisabled: (show: boolean) => void;
+
+  /** the stream plays music, no show or episode is on air (false until the server says so) */
+  streamMusic: boolean;
+  setStreamMusic: (music: boolean) => void;
 }
 
 const PlayerContext = createContext<PlayerContextType | null>(null);
@@ -85,6 +89,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [countedView, setCountedView] = useState<boolean>(false);
 
   const [showStreamDisabled, setShowStreamDisabled] = useState<boolean>(false);
+  const [streamMusic, setStreamMusic] = useState<boolean>(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -461,7 +466,9 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         archiveShowSlug,
         setArchiveShowSlug,
         showStreamDisabled,
-        setShowStreamDisabled
+        setShowStreamDisabled,
+        streamMusic,
+        setStreamMusic
       }}
     >
       {children}

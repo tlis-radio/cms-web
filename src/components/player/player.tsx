@@ -167,7 +167,8 @@ const Player: React.FC<{}> = () => {
       isPlaying,
       setIsPlaying,
       isLoading,
-      audioRef
+      audioRef,
+      setStreamMusic
    } = usePlayer();
    
    const [isVisible, setIsVisible] = useState(true);
@@ -340,6 +341,8 @@ const Player: React.FC<{}> = () => {
             const text = await response.text();
             if (!text) return;
             const data = JSON.parse(text);
+            // null = unknown right now: keep what we knew
+            if (typeof data.music === "boolean") setStreamMusic(data.music);
             const previousCredit = creditRef.current;
             creditRef.current = { addedBy: data.addedBy, segment: data.segment, segmentOwner: data.segmentOwner };
             setStreamCredit(creditRef.current);

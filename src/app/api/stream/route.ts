@@ -103,7 +103,10 @@ export async function GET(request: Request) {
     // The curator knows what really played, also from before this server started.
     const history = now?.history?.map(({ title, artist, ...credit }) => ({ songTitle: title, artist: artist ?? undefined, ...credit })) ?? trackHistory;
 
-    return new Response(JSON.stringify({ ...result, history }), { status: 200, headers });
+    // Is it just music, with no show on air? null = the curator did not answer, so nobody knows.
+    const music = usesCurator() ? (now ? !isShow(now) : null) : !cmsTitle;
+
+    return new Response(JSON.stringify({ ...result, music, history }), { status: 200, headers });
 }
 
 export const dynamic = "force-dynamic";

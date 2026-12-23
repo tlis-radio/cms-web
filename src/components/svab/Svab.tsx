@@ -1,8 +1,8 @@
 "use client";
 
-// Easter egg: while the live stream plays, every now and then the TLIS cockroach climbs onto the screen and dances
-// to whatever is on air right now, then leaves again. 
-// Clicking him sends him away so he never stands in the way of reading; pausing and playing the stream brings him back.
+// Easter egg: while the live stream plays music, the TLIS cockroach stands on the screen and dances to it.
+// He never comes during a show or an episode, and he doesn't leave on his own while the music plays.
+// Clicking him sends him away for five minutes, so he never stands in the way of reading.
 
 import React, {useEffect, useReducer, useRef, useState} from "react";
 import {usePlayer} from "@/context/PlayerContext";
@@ -11,65 +11,43 @@ import {SILENT} from "./audio/analyzer";
 import {Character, GROUND_Y, type Pose} from "./character/Character";
 import {Dancer, DEFAULT_DANCE} from "./dance";
 
-const ROLL_EVERY = 30_000; // ms between dice rolls while the stream plays
-const CHANCE = 0.12; // per roll, so roughly once every four minutes
-const STAY = [35_000, 60_000]; // how long one visit lasts (ms)
-const COOLDOWN = 120_000; // quiet time after he leaves
+const AWAY = 5 * 60_000; // ms he stays away after a click
+const CHECK_EVERY = 5_000; // ms between checks whether he may come
 const SLIDE = 700; // ms to walk in or out
 
-let shooed = false; // clicked away; pausing the stream clears it
-let comeBack = false; // paused after a shoo, so he returns on the next play
+let backAt = 0; // clicked away until this time; pausing the stream doesn't shorten it
 
 const VIEWBOX = `-150 -110 1098 ${GROUND_Y + 110 + 40}`;
 
 export default function Svab() {
-  const {isPlaying, mode, audioRef} = usePlayer();
-  const live = mode === "stream" && isPlaying;
+  const {isPlaying, mode, audioRef, streamMusic} = usePlayer();
+  const welcome = mode === "stream" && isPlaying && streamMusic;
   const [here, setHere] = useState(false); // mounted
   const [shown, setShown] = useState(false); // slid in
-  const wasLive = useRef(false);
 
-  // decide when he comes and goes
   useEffect(() => {
-    const paused = wasLive.current && !live;
-    wasLive.current = live;
-    if (!live) {
-      if (paused && shooed) {
-        shooed = false;
-        comeBack = true;
-      }
-      setShown(false);
-      return;
-    }
-    if (!canTap() || shooed) {
-      setShown(false);
-      return;
-    }
-    let leaveAt = 0;
-    let restUntil = 0;
+    if (!welcome || !canTap()) return;
+    let frame = 0;
+    // does nothing when he is already here
     const come = () => {
-      if (!tapPlayer(audioRef.current)) return;
+      if (Date.now() < backAt || !tapPlayer(audioRef.current)) return;
       setHere(true);
-      requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)));
-      leaveAt = Date.now() + STAY[0] + Math.random() * (STAY[1] - STAY[0]);
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => setShown(true));
+      });
     };
-    if (comeBack) {
-      comeBack = false;
-      come();
-    }
-    const timer = window.setInterval(() => {
-      const now = Date.now();
-      if (leaveAt && now >= leaveAt) {
-        leaveAt = 0;
-        restUntil = now + COOLDOWN;
-        setShown(false);
-      } else if (!leaveAt && !shooed && now >= restUntil && Math.random() < CHANCE) come();
-    }, ROLL_EVERY);
-    return () => window.clearInterval(timer);
-  }, [live, audioRef]);
+    come();
+    const timer = window.setInterval(come, CHECK_EVERY);
+    return () => {
+      window.clearInterval(timer);
+      cancelAnimationFrame(frame);
+      setShown(false);
+    };
+  }, [welcome, audioRef]);
 
   const shoo = () => {
-    shooed = true;
+    backAt = Date.now() + AWAY;
     setShown(false);
   };
 
