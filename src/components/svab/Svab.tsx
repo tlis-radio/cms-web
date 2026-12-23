@@ -1,12 +1,14 @@
 "use client";
 
 // Easter egg: while the live stream plays music, the TLIS cockroach stands on the screen and dances to it.
-// He never comes during a show or an episode, and he doesn't leave on his own while the music plays.
+// During a show, and for archive episodes, he is the moderator: he stands and moves his mouth to the speech, and dances
+// to the songs in between.
+// He doesn't leave on his own while something plays.
 // Clicking him sends him away for five minutes, so he never stands in the way of reading.
 
 import React, {useEffect, useReducer, useRef, useState} from "react";
 import {usePlayer} from "@/context/PlayerContext";
-import {canTap, tapPlayer} from "./audio/tap";
+import {canTap, tapPlayer, tapSpeech} from "./audio/tap";
 import {SILENT} from "./audio/analyzer";
 import {Character, GROUND_Y, type Pose} from "./character/Character";
 import {Dancer, DEFAULT_DANCE} from "./dance";
@@ -21,7 +23,8 @@ const VIEWBOX = `-150 -110 1098 ${GROUND_Y + 110 + 40}`;
 
 export default function Svab() {
   const {isPlaying, mode, audioRef, streamMusic} = usePlayer();
-  const welcome = mode === "stream" && isPlaying && streamMusic;
+  const talking = mode === "archive" || streamMusic === false;
+  const welcome = isPlaying && (mode === "archive" || streamMusic !== null);
   const [here, setHere] = useState(false); // mounted
   const [shown, setShown] = useState(false); // slid in
 
@@ -64,13 +67,13 @@ export default function Svab() {
         transition: `transform ${SLIDE}ms cubic-bezier(.2,.9,.3,1.15)`,
       }}
     >
-      <Dancing audio={audioRef.current} />
+      <Dancing audio={audioRef.current} talking={talking} />
     </div>
   );
 }
 
 /** Reads the audio and redraws him once per frame; the moves come from ./dance, the analysis from ./audio. */
-const Dancing: React.FC<{audio: HTMLAudioElement | null}> = ({audio}) => {
+const Dancing: React.FC<{audio: HTMLAudioElement | null; talking: boolean}> = ({audio, talking}) => {
   const [, tick] = useReducer((x: number) => x + 1, 0);
   // created once: an update() inside useRef(...) would run on every render and reset the mouth to silence
   const [dancer] = useState(() => new Dancer());
@@ -85,13 +88,13 @@ const Dancing: React.FC<{audio: HTMLAudioElement | null}> = ({audio}) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const state = analyzer ? analyzer.update(dt) : SILENT;
-      pose.current = dancer.update(state, dt, DEFAULT_DANCE);
+      pose.current = dancer.update(state, dt, DEFAULT_DANCE, talking ? tapSpeech()?.update(dt) : null);
       tick();
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [audio]);
+  }, [audio, talking]);
 
   return (
     <svg className="w-full h-full overflow-visible" viewBox={VIEWBOX} preserveAspectRatio="xMidYMax meet">

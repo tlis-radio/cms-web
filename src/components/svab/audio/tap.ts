@@ -1,5 +1,5 @@
 // Hooks the cockroach's analysis onto the site's own <audio> element. The analysis listens to exactly the
-// samples being played, so the dance can't drift from the music, and the music itself isn't delayed or touched.
+// samples being played, so the dance can't drift from the music. The sound isn't changed, only held back by DELAY.
 //
 // Two things would silence the player if done wrong, so both are checked before the element is rerouted:
 // - the AudioContext must be running (it only starts running after the visitor has clicked something, e.g. play)
@@ -8,8 +8,9 @@
 
 import {isIOS, isSafari} from 'react-device-detect';
 import {Analyzer} from './analyzer';
+import {DELAY, Speech} from './speech';
 
-let graph: {el: HTMLAudioElement; ctx: AudioContext; analyzer: Analyzer} | null = null;
+let graph: {el: HTMLAudioElement; ctx: AudioContext; analyzer: Analyzer; node: AudioNode; speech: Speech | null} | null = null;
 
 /** Whether the player has been rerouted through Web Audio (it then needs crossOrigin on every source). */
 export const isTapped = () => graph !== null;
@@ -27,7 +28,17 @@ export function tapPlayer(el: HTMLAudioElement | null): Analyzer | null {
 		return null;
 	}
 	const node = ctx.createMediaElementSource(el);
-	node.connect(ctx.destination);
-	graph = {el, ctx, analyzer: new Analyzer(ctx, node)};
+	// the dance listens to the sound as it is heard, the lipsync gets it before the delay
+	const heard = ctx.createDelay(1);
+	heard.delayTime.value = DELAY;
+	node.connect(heard);
+	heard.connect(ctx.destination);
+	graph = {el, ctx, analyzer: new Analyzer(ctx, heard), node, speech: null};
 	return graph.analyzer;
+}
+
+/** The lipsync of an already tapped player; loads it on first use. */
+export function tapSpeech(): Speech | null {
+	if (!graph) return null;
+	return (graph.speech ??= new Speech(graph.ctx, graph.node, graph.el));
 }

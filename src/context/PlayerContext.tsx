@@ -2,7 +2,7 @@
 import React, { createContext, useContext, useEffect, useState, useRef } from "react";
 
 import { UmamiTrack } from "@/components/Analytics";
-import { isTapped } from "@/components/svab/audio/tap";
+import { canTap, isTapped } from "@/components/svab/audio/tap";
 
 // Set at build time per site (.github/workflows): the test site plays the curator's stream.
 const STREAM_URL = process.env.NEXT_PUBLIC_STREAM_URL || "https://stream.tlis.sk/tlis.mp3";
@@ -54,8 +54,8 @@ interface PlayerContextType {
   showStreamDisabled: boolean;
   setShowStreamDisabled: (show: boolean) => void;
 
-  /** the stream plays music, no show or episode is on air (false until the server says so) */
-  streamMusic: boolean;
+  /** the stream plays music, no show or episode is on air (null until the server says so) */
+  streamMusic: boolean | null;
   setStreamMusic: (music: boolean) => void;
 }
 
@@ -89,7 +89,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [countedView, setCountedView] = useState<boolean>(false);
 
   const [showStreamDisabled, setShowStreamDisabled] = useState<boolean>(false);
-  const [streamMusic, setStreamMusic] = useState<boolean>(false);
+  const [streamMusic, setStreamMusic] = useState<boolean | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -132,9 +132,9 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setSrc(STREAM_URL);
     }
 
-    // The live stream is loaded with CORS so the cockroach can listen to it (src/components/svab).
+    // Everything is loaded with CORS where the cockroach can listen to it (src/components/svab).
     // Once he has, the element plays through Web Audio for good, so archive files need CORS too or they'd be silent.
-    const cors = src === STREAM_URL || isTapped() ? "anonymous" : null;
+    const cors = src === STREAM_URL || canTap() || isTapped() ? "anonymous" : null;
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.crossOrigin = cors;

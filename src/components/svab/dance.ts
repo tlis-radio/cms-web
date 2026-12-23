@@ -1,4 +1,5 @@
-import type {AudioState} from './audio/analyzer';
+import {SILENT, type AudioState} from './audio/analyzer';
+import type {Talk} from './audio/speech';
 import {Pose, REST} from './character/Character';
 
 export type DanceSettings = {intensity: number; lipSync: boolean};
@@ -28,7 +29,9 @@ export class Dancer {
 	private nextBlink = 2;
 	private blinkT = -1;
 
-	update(audio: AudioState, dt: number, settings: DanceSettings): Pose {
+	/** With `talk` he is the moderator: he stands still and speaks, and dances only to the songs, without singing along. */
+	update(music: AudioState, dt: number, settings: DanceSettings, talk?: Talk | null): Pose {
+		const audio = talk && !talk.song ? SILENT : music;
 		this.t += dt;
 		const t = this.t;
 		// how big the moves are: small in the quiet parts of the song, full size in its most intense parts
@@ -63,6 +66,13 @@ export class Dancer {
 		p.wingL = A * (3 + 16 * high + 5 * bass);
 		p.wingR = -p.wingL;
 
+		if (talk && !talk.song) {
+			// the small movements of someone talking
+			p.headTilt = 2.5 * Math.sin(t * 0.9) * (0.4 + talk.level);
+			p.headY = 5 * talk.level;
+			p.brow = -5 * talk.level;
+		}
+
 		// ease into each target so nothing snaps
 		const k = 1 - Math.exp(-dt * 60);
 		const out = this.pose;
@@ -83,6 +93,10 @@ export class Dancer {
 		const sing = settings.lipSync && audio.active ? audio.singing : 0;
 		out.mouth = 1 - 0.6 * sing * (1 - audio.voice);
 		out.mouthW = 1;
+		if (talk) {
+			out.mouth = talk.open;
+			out.mouthW = talk.width;
+		}
 
 		// blink now and then
 		if (this.blinkT < 0 && t > this.nextBlink) this.blinkT = 0;
