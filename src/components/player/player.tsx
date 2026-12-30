@@ -9,7 +9,7 @@ import { usePlayer } from "@/context/PlayerContext";
 import Image from "next/image";
 import ProgressBar from "./progress-bar";
 import Marquee from "./marquee";
-import { PlayerToggle, VariantSwitcher, rowPadding, useToggleVariant } from "./player-toggle";
+import { PlayerToggle } from "./player-toggle";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { UmamiTrack } from '../Analytics';
@@ -143,7 +143,6 @@ const Player: React.FC<{}> = () => {
    } = usePlayer();
    
    const [isVisible, setIsVisible] = useState(true);
-   const { variant, choose, isDevSite } = useToggleVariant();
    const [volume, setVolume] = useState(1);
    const previousVolumeRef = useRef(1);
    const [streamTitle, setStreamTitle] = useState("Radio TLIS");
@@ -156,18 +155,6 @@ const Player: React.FC<{}> = () => {
    const originalTitleRef = useRef<string>("");
    const [recentTracks, setRecentTracks] = useState<RecentTrack[]>([]);
    const [isQueueOpen, setIsQueueOpen] = useState(false);
-   const [queuePanelHeight, setQueuePanelHeight] = useState(0);
-   const queuePanelRef = useRef<HTMLDivElement>(null);
-
-   useEffect(() => {
-      const node = queuePanelRef.current;
-      if (!node || typeof ResizeObserver === "undefined") return;
-      const observer = new ResizeObserver((entries) => {
-         setQueuePanelHeight(entries[0]?.contentRect.height || 0);
-      });
-      observer.observe(node);
-      return () => observer.disconnect();
-   }, []);
 
    useEffect(() => {
       setIsClient(true);
@@ -448,14 +435,10 @@ const Player: React.FC<{}> = () => {
       ? archiveShowName || "Radio TLIS"
       : streamArtist || "Radio TLIS";
 
-   const toggle = <PlayerToggle variant={variant} isVisible={isVisible} onClick={toggleVisibility} queueHeight={queuePanelHeight} />;
-
    return (
       <>
          <div ref={playerWrapper} className={playerClasses}>
-            {variant === "c" && toggle}
             <motion.div
-               ref={queuePanelRef}
                initial={false}
                animate={{ height: isQueueOpen ? "auto" : 0, opacity: isQueueOpen ? 1 : 0 }}
                transition={{ duration: 0.3, ease: "easeInOut" }}
@@ -508,7 +491,7 @@ const Player: React.FC<{}> = () => {
             {mode === "stream" && (
                <div className="absolute top-0 left-0 w-full h-1 bg-[#d43c4a]" />
             )}
-            <div className={classNames("max-w-7xl mx-auto flex items-center gap-3 p-3 pt-4", rowPadding[variant])}>
+            <div className="max-w-7xl mx-auto flex items-center gap-3 p-3 pt-4 pr-16">
                <div className="w-14 h-14 flex-shrink-0 relative">
                   <Image
                      src={coverImage}
@@ -532,12 +515,13 @@ const Player: React.FC<{}> = () => {
                         text={title || ''}
                      />
                   )}
-                  <div className="flex items-center gap-2 text-xs text-gray-300 min-w-0 whitespace-nowrap">
-                     <span className="truncate flex-shrink-0 max-w-[60%]" suppressHydrationWarning>{subtitle}</span>
+                  {/* a phone has no room for the show and the time side by side: archive puts them under each other */}
+                  <div className={classNames("flex text-xs text-gray-300 min-w-0 whitespace-nowrap overflow-hidden", mode === "archive" ? "flex-col sm:flex-row sm:items-center sm:gap-2" : "items-center gap-2")}>
+                     <span className={classNames("truncate", mode === "archive" ? "sm:flex-shrink-0 sm:max-w-[60%]" : "flex-shrink-0 max-w-[60%]")} suppressHydrationWarning>{subtitle}</span>
                      {mode === "stream" && <CreditText credit={streamCredit} />}
                      {mode === "archive" && duration > 0 && (
                         <>
-                           <span>•</span>
+                           <span className="hidden sm:inline">•</span>
                            <span suppressHydrationWarning>{getTimeFromMs(currentTime)} / {getTimeFromMs(duration)}</span>
                         </>
                      )}
@@ -592,8 +576,7 @@ const Player: React.FC<{}> = () => {
                </div>
             </div>
          </div>
-         {variant !== "c" && toggle}
-         {isDevSite && <VariantSwitcher variant={variant} choose={choose} isVisible={isVisible} />}
+         <PlayerToggle isVisible={isVisible} onClick={toggleVisibility} />
       </>
    );
 };
