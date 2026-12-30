@@ -5,6 +5,7 @@
     "active_shows": "Aktívne relácie",
     "archived_shows": "Archívne relácie",
     "old_archive": "Starý archív",
+    "schedule": "Harmonogram",
     "articles": "Články",
     "about_radio": "O rádiu",
     "who_we_are": "Kto sme",
@@ -244,6 +245,22 @@
     "will_miss_label": "Zmeškáš",
     "prev_aria": "Predošlá epizóda",
     "next_aria": "Nasledujúca epizóda"
+  },
+  "Harmonogram": {
+    "metaTitle": "Harmonogram",
+    "heading": "harmonogram",
+    "metaDescription": "Čo hrá a čo bude hrať na Radiu TLIS: hudobné bloky a relácie na celý týždeň.",
+    "unavailable": "Harmonogram sa teraz nedá načítať, skúste to o chvíľu",
+    "on_now": "Práve hrá",
+    "live_now": "Práve naživo",
+    "live": "Naživo",
+    "shows": "Relácie",
+    "next": "Potom hrá",
+    "no_shows": "Najbližšie týždne zatiaľ nie je naplánovaná žiadna relácia",
+    "previous_week": "Predošlý týždeň",
+    "next_week": "Nasledujúci týždeň",
+    "play": "Prehrať",
+    "pause": "Pozastaviť"
   },
   "ProgramPage": {
     "metaTitle": "Program",

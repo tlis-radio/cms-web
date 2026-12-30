@@ -1,6 +1,7 @@
 import NavbarLink from "./navbar-link";
 import NavbarDropdownLink from "./navbar-dropdown-link";
 import CmsApiService from "@/services/cms-api-service";
+import { usesCurator } from "@/services/curator";
 import { getTranslations } from 'next-intl/server';
 
 export type NavbarLinkType = {
@@ -43,6 +44,8 @@ export async function getNavbarLinks(): Promise<NavbarLinkType[]> {
             }
          ]
       },
+      // the curator is where the schedule comes from
+      ...(usesCurator() ? [{ text: t("schedule"), url: "/harmonogram" }] : []),
       {
          text: t('articles'),
          url: "/clanky",

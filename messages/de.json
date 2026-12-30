@@ -5,6 +5,7 @@
     "active_shows": "Aktive Sendungen",
     "archived_shows": "Archivierte Sendungen",
     "old_archive": "Altes Archiv",
+    "schedule": "Sendeplan",
     "articles": "Artikel",
     "about_radio": "Über das Radio",
     "who_we_are": "Wer wir sind",
@@ -244,6 +245,22 @@
     "will_miss_label": "Du wirst verpassen",
     "prev_aria": "Vorherige Episode",
     "next_aria": "Nächste Episode"
+  },
+  "Harmonogram": {
+    "metaTitle": "Sendeplan",
+    "heading": "sendeplan",
+    "metaDescription": "Was auf Radio TLIS läuft und was folgt: Musikblöcke und Sendungen für die ganze Woche.",
+    "unavailable": "Der Sendeplan kann gerade nicht geladen werden, versuchen Sie es gleich noch einmal",
+    "on_now": "Läuft gerade",
+    "live_now": "Gerade live",
+    "live": "Live",
+    "shows": "Sendungen",
+    "next": "Danach",
+    "no_shows": "Für die nächsten Wochen sind noch keine Sendungen geplant",
+    "previous_week": "Vorherige Woche",
+    "next_week": "Nächste Woche",
+    "play": "Abspielen",
+    "pause": "Pause"
   },
   "ProgramPage": {
     "metaTitle": "Programm",

@@ -93,3 +93,25 @@ export async function reportListen(request: Request, listener: { sessionId: stri
 
 /** A show is on air: a real studio broadcast or a pre-recorded episode. */
 export const isShow = (n: CuratorNow): boolean => n.state !== "music";
+
+/** What is planned on the stream: only the top of the curator's calendar, never the layers below it. */
+export interface CuratorPlan {
+   name: string;
+   /** playlist = music, single = one recorded file, live = a planned studio broadcast */
+   kind: "playlist" | "single" | "live";
+   episodeId: string | null;
+   start: number;
+   end: number;
+}
+
+/** null when CURATOR_URL is not set or the curator does not answer in time. */
+export async function getCuratorSchedule(from: number, to: number): Promise<{ blocks: CuratorPlan[]; live: CuratorPlan[] } | null> {
+   const base = process.env.CURATOR_URL;
+   if (!base) return null;
+   try {
+      const r = await fetch(`${base.replace(/\/$/, "")}/api/public/schedule?from=${from}&to=${to}`, { next: { revalidate: 60 }, signal: AbortSignal.timeout(5000) });
+      return r.ok ? await r.json() : null;
+   } catch {
+      return null;
+   }
+}

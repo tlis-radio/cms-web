@@ -6,6 +6,7 @@ const STATIC_ROUTES: string[] = [
   '/',
   '/dve-percenta',
   '/gdpr',
+  '/harmonogram',
   '/konkurz',
   '/o-radiu',
   '/program',

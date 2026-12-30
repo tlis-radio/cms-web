@@ -5,6 +5,7 @@
     "active_shows": "Programas activos",
     "archived_shows": "Programas archivados",
     "old_archive": "Archivo antiguo",
+    "schedule": "Horario",
     "articles": "Artículos",
     "about_radio": "Sobre la radio",
     "who_we_are": "Quiénes somos",
@@ -244,6 +245,22 @@
     "will_miss_label": "Te perderás",
     "prev_aria": "Episodio anterior",
     "next_aria": "Próximo episodio"
+  },
+  "Harmonogram": {
+    "metaTitle": "Horario",
+    "heading": "horario",
+    "metaDescription": "Qué suena y qué sonará en Radio TLIS: bloques de música y programas de toda la semana.",
+    "unavailable": "El horario no se puede cargar ahora, inténtelo en un momento",
+    "on_now": "Suena ahora",
+    "live_now": "En directo ahora",
+    "live": "En directo",
+    "shows": "Programas",
+    "next": "A continuación",
+    "no_shows": "Todavía no hay programas previstos para las próximas semanas",
+    "previous_week": "Semana anterior",
+    "next_week": "Semana siguiente",
+    "play": "Reproducir",
+    "pause": "Pausar"
   },
   "ProgramPage": {
     "metaTitle": "Programación",
