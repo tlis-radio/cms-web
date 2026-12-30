@@ -2,6 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+/* A short page still fills the screen down to the player, so the footer stays at the bottom. */
+.min-h-page {
+    min-height: calc(100vh - var(--player-height, 0px));
+    min-height: calc(100dvh - var(--player-height, 0px));
+}
+
 * {
     -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
 }

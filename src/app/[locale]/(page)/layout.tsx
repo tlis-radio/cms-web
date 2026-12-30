@@ -38,7 +38,7 @@ export default async function LocaleLayout({
           2. font-sans - nastaví Inter ako základný font pre tento div a všetko v ňom
           3. antialiased - dôležité pre Windows/Chrome, aby font nebol príliš hrubý
       */}
-      <div className={`${inter.variable} font-sans antialiased flex flex-col transition-[padding] duration-300 ease-in-out`}>
+      <div className={`${inter.variable} font-sans antialiased flex flex-col min-h-page transition-[padding] duration-300 ease-in-out`}>
         <TempStreamDisabled/>
         <SessionInit />
         <Header />

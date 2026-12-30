@@ -379,8 +379,9 @@ const Player: React.FC<{}> = () => {
    }, [mode, archiveName, streamTitle, streamArtist]);
 
    function shiftBody() {
-      const padding = isVisible ? playerWrapper.current?.clientHeight + 'px' : '0';
-      document.querySelector('body')?.style.setProperty('padding-bottom', padding);
+      const padding = isVisible ? playerWrapper.current?.clientHeight + 'px' : '0px';
+      document.body.style.setProperty('padding-bottom', padding);
+      document.body.style.setProperty('--player-height', padding); // for .min-h-page
    }
 
    const handleVolumeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
