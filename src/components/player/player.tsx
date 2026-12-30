@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useRef, useEffect } from 'react';
 import { motion } from "framer-motion";
-import { faChevronDown, faClockRotateLeft, faPause, faPlay, faSpinner, faVolumeHigh, faVolumeLow, faVolumeXmark } from "@fortawesome/free-solid-svg-icons";
+import { faClockRotateLeft, faPause, faPlay, faSpinner, faVolumeHigh, faVolumeLow, faVolumeXmark } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import classNames from "classnames";
@@ -9,36 +9,10 @@ import { usePlayer } from "@/context/PlayerContext";
 import Image from "next/image";
 import ProgressBar from "./progress-bar";
 import Marquee from "./marquee";
+import { PlayerToggle, VariantSwitcher, rowPadding, useToggleVariant } from "./player-toggle";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { UmamiTrack } from '../Analytics';
-
-const SlideButton: React.FC<{ isVisible: boolean, onClick: () => void, extraOffset: number }> = ({ isVisible, onClick, extraOffset }) => {
-   const buttonStyle = {
-      transform: isVisible ? 'rotate(0deg)' : 'rotate(180deg)',
-      transition: 'transform 0.3s ease-in-out',
-   };
-
-   return (
-      <div
-         className="fixed inset-x-0 z-20 transition-[bottom] duration-300 ease-in-out pointer-events-none"
-         style={{ bottom: `calc(${isVisible ? '8rem' : '3.5rem'} + ${extraOffset}px)` }}
-      >
-         <div className="max-w-7xl mx-auto relative px-4">
-            <div className="absolute right-0 -translate-x-3 2xl:translate-x-12">
-               <span
-                  role="button"
-                  tabIndex={0}
-                  className="pointer-events-auto flex items-center justify-center w-10 h-10 cursor-pointer text-xl rounded-full bg-[#d43c4a] shadow-lg"
-                  onClick={onClick}
-               >
-                  <FontAwesomeIcon icon={faChevronDown} style={buttonStyle} />
-               </span>
-            </div>
-         </div>
-      </div>
-   );
-};
 
 function getTimeFromMs(ms: number): string {
    const hours = Math.floor(ms / 3600);
@@ -169,6 +143,7 @@ const Player: React.FC<{}> = () => {
    } = usePlayer();
    
    const [isVisible, setIsVisible] = useState(true);
+   const { variant, choose, isDevSite } = useToggleVariant();
    const [volume, setVolume] = useState(1);
    const previousVolumeRef = useRef(1);
    const [streamTitle, setStreamTitle] = useState("Radio TLIS");
@@ -256,7 +231,10 @@ const Player: React.FC<{}> = () => {
 
    const playerWrapper = useRef<HTMLDivElement | null>(null);
 
-   const toggleVisibility = () => setIsVisible(!isVisible);
+   const toggleVisibility = () => {
+      setIsQueueOpen(false);
+      setIsVisible(!isVisible);
+   };
 
    const resolveCover = async (artist: string, title: string): Promise<string | null> => {
       try {
@@ -470,9 +448,12 @@ const Player: React.FC<{}> = () => {
       ? archiveShowName || "Radio TLIS"
       : streamArtist || "Radio TLIS";
 
+   const toggle = <PlayerToggle variant={variant} isVisible={isVisible} onClick={toggleVisibility} queueHeight={queuePanelHeight} />;
+
    return (
       <>
          <div ref={playerWrapper} className={playerClasses}>
+            {variant === "c" && toggle}
             <motion.div
                ref={queuePanelRef}
                initial={false}
@@ -527,7 +508,7 @@ const Player: React.FC<{}> = () => {
             {mode === "stream" && (
                <div className="absolute top-0 left-0 w-full h-1 bg-[#d43c4a]" />
             )}
-            <div className="max-w-7xl mx-auto flex items-center gap-3 p-3 pt-4">
+            <div className={classNames("max-w-7xl mx-auto flex items-center gap-3 p-3 pt-4", rowPadding[variant])}>
                <div className="w-14 h-14 flex-shrink-0 relative">
                   <Image
                      src={coverImage}
@@ -611,7 +592,8 @@ const Player: React.FC<{}> = () => {
                </div>
             </div>
          </div>
-         <SlideButton isVisible={isVisible} onClick={toggleVisibility} extraOffset={queuePanelHeight} />
+         {variant !== "c" && toggle}
+         {isDevSite && <VariantSwitcher variant={variant} choose={choose} isVisible={isVisible} />}
       </>
    );
 };
