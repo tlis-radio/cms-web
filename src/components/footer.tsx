@@ -1,7 +1,7 @@
 "use client"; // Pridajte, ak Footer nepoužívate výhradne v serverových komponentoch
 
 import Link from "next/link";
-import Socials from "./socials";
+import Socials, { CustomPlaylistIcon1 } from "./socials";
 import { faSpotify, faMixcloud, faSoundcloud, faYoutube } from "@fortawesome/free-brands-svg-icons";
 import { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { useTranslations, useLocale } from "next-intl";
@@ -82,7 +82,9 @@ const Footer = () => {
                         { icon: faYoutube, url: "https://youtube.com/@radiotlis" },
                         { icon: faSpotify, url: "https://open.spotify.com/user/radiotlis" },
                         { icon: faSoundcloud, url: "https://soundcloud.com/radiotlis" },
-                        { icon: faMixcloud, url: "https://mixcloud.com/radiotlis" }
+                        { icon: faMixcloud, url: "https://mixcloud.com/radiotlis" },
+                        // the playlist on radia.sk: down here only, not in the header
+                        { icon: CustomPlaylistIcon1, url: "https://radia.sk/radia/tlis/playlist" }
                      ]} />
                </div>
             </div>
